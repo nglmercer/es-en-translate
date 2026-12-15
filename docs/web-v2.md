@@ -17,7 +17,7 @@ The current v2 candidate is directional and Marian-compatible:
 - sinusoidal positions, tied embeddings, dynamic-int8 q8 WASM;
 - no custom ONNX operators or runtime patches.
 
-A 2-layer decoder was also trained. It is smaller and slightly faster, but the 3-layer candidate is the default unless the speed difference becomes decisive because it is consistently better in quality. The 24k vocabulary candidate was rejected before training because corpus coverage fell to roughly 94-97% depending on language/direction.
+The initial efficiency-first candidate used a 2-layer decoder. Testing then exposed a real capacity ceiling: even after distillation and diverse-data continuations it stayed near 24-25 BLEU on WMT24++ long news sentences, while a 3-layer student with much less adaptation already reached 29.14 BLEU in EN→ES. The full 4-layer frequency student reached 29.42 BLEU zero-shot. For that reason the production candidate is the 3-layer decoder; the 2-layer version is retained only as an experimental short-text/fast variant. The 24k vocabulary candidate was rejected before training because corpus coverage fell to roughly 94-97% depending on language/direction.
 
 ## Vocabulary surgery
 
@@ -38,33 +38,64 @@ The conversion path now handles two cases that previously caused confusing failu
 
 ## Training recipe used for the candidate
 
-The efficient student is not trained from zero. It is initialized from tiny v3 after frequency-aware surgery, then adapted in two phases:
+The efficient student is not trained from zero. It is initialized from tiny v3 after frequency-aware surgery. The accepted decoder3 recipe then uses diverse parallel data rather than only train-like OPUS text:
 
-1. 6,000 steps on the directional base-teacher distillation mix (`base_distill_mix-<direction>.jsonl`), batch 64, learning rate 7e-5;
-2. a shorter continuation on the diverse parallel web mix (`web_train_mix325k.jsonl`), batch 64, learning rate 4e-5.
+- EN→ES: 6,000 steps on the directional base-teacher distillation mix, then 2,500 steps on `hybrid120k_flores_mix.jsonl` (news/COMET-filtered/FLORES-style diverse parallel data), batch 64;
+- ES→EN: 2,000 steps on the same hybrid mixture directly from the initialized decoder3 student, batch 64.
 
-The continuation is important: at 2,000 continuation steps the EN→ES decoder2 student improved from 27.53 to 29.73 BLEU on OPUS100, nearly closing the gap to the 30.70 BLEU production 48k student. Final metrics in this document must be read as the quality gate for the accepted artifact.
+Longer decoder2 continuations were also trained, including OPUS-heavy and hybrid continuations. They recovered OPUS100 but stayed near 24-25 BLEU on WMT24++300, exposing a capacity ceiling rather than a data-schedule problem. That is why decoder3 is the accepted v2 architecture.
+
+## Architecture comparison
+
+OPUS100 is a short, train-like test; WMT24++300 contains longer held-out news/social/literary text and exposed the capacity limit much better.
+
+| Variant | OPUS100 EN→ES | WMT24++300 EN→ES | gzip q8 | Interpretation |
+|---|---:|---:|---:|---|
+| 48k decoder4 production | 30.70 | 30.77 | 79.4 MB | quality reference |
+| 32k decoder4 zero-shot | 29.81 | 29.42 | ~63.0 MB | quality-safe compression baseline |
+| 32k decoder3, initial 6k distill | 28.35 | 29.14 | 59.5-60.2 MB final | best quality/efficiency candidate |
+| 32k decoder2, long hybrid training | 29.85 | 24.37 | ~56.2 MB | fast but rejected for general-purpose quality |
+
+The OPUS score alone would have made decoder2 look acceptable. The WMT result is the reason the v2 gate uses more than one distribution and longer sentences.
 
 ## Measurements
 
-OPUS100, first 100 rows, beam 2, EN→ES unless noted:
+Final PyTorch validation, beam 2:
 
-| Model | BLEU | chrF++ | Notes |
-|---|---:|---:|---|
-| current 48k directional | 30.70 | — | existing production reference |
-| naive32 full decoder | 30.37 | — | earlier prefix truncation |
-| frequency32 full decoder, zero-shot | 29.81 | 54.66 | no training; validates surgery |
-| frequency32 decoder2, 6k distill fine-tune | 27.53 | 53.29 | before diverse-data continuation |
-| frequency32 decoder3, 6k distill fine-tune | 28.35 | 54.02 | quality fallback experiment |
-| frequency32 decoder2, distill + 4k web continuation | 29.57 | 54.44 | current efficiency-first v2 candidate |
-| frequency32 full decoder ES→EN, zero-shot | 35.31 | 57.86 | reverse direction surgery check |
+| Model | OPUS100 EN→ES | OPUS100 ES→EN | WMT24++300 EN→ES | WMT24++300 ES→EN |
+|---|---:|---:|---:|---:|
+| current 48k decoder4 production | 30.70 | 37.25 | 30.77 | 29.09 |
+| v2 32k decoder3 final | 29.83 | 32.96 | 29.48 | 28.16 |
 
-Sizes measured from the q8 exports before gzip:
+The accepted v2 model is therefore within 0.87-1.29 BLEU of the production artifact on the harder long-text WMT test, while reducing the compressed browser download by about 25%. OPUS100 remains better for the 48k model, especially ES→EN, because that test is closer to the original training distribution.
 
-| Model | q8 ONNX | gzip estimate |
+
+ONNX q8 validation on the same OPUS100 rows remained close to PyTorch: EN→ES 29.44 vs 29.83 BLEU; ES→EN 32.33 vs 32.96 BLEU. The gzip artifacts are lossless-verified by SHA256 before the uncompressed files are removed.
+
+Sizes measured from q8 exports:
+
+| Model | q8 ONNX | gzip artifact |
 |---|---:|---:|
-| current 48k decoder4 | 111.6 MB | 79.4 MB |
-| v2 32k decoder2 | 78.1 MB | ~56.2 MB |
-| v2 32k decoder3 | ~80 MB | ~59.6 MB |
+| current 48k decoder4 | 111.6 MB | 79-80 MB per direction |
+| v2 32k decoder3 | 82.5 MB | 59.5 MB EN→ES; 60.2 MB ES→EN |
 
-Node/WASM measurements are sensitive to CPU load; compare only measurements taken in the same session. In the first direct comparison, decoder2 was about 18% faster than the current 48k artifact. Final accepted numbers must come from the trained final artifacts, not uninitialized exports.
+
+Final Node/WASM q8 comparison on the otherwise idle Xeon, beam 2, five timed runs after load:
+
+| Direction | current 48k mean / load | v2 32k decoder3 mean / load |
+|---|---:|---:|
+| EN→ES | 69.4 ms / 806 ms | 61.6 ms / 614 ms |
+| ES→EN | 80.1 ms / 856 ms | 57.4 ms / 627 ms |
+
+These are single-session interactive-style measurements, not server throughput. The largest consistent win is download/model initialization; per-sentence speed improves roughly 11-28% depending on direction.
+
+## Browser validation
+
+The gzip-only 32k decoder4 artifact was validated in Chrome through the service-worker path at `?model=v2d4`: first translation 4.65 s including download/decompression, then 115-136 ms warm on the session Xeon while training jobs were still running. Output was correct: `Hello world. How are you?` -> `Hola mundo. ¿Cómo estás?`.
+
+The final gzip-only decoder3 artifact was also validated at `?model=v2`: first translation 4.50 s including download/decompression, then 68-104 ms warm. Output remained `Hola mundo. ¿Cómo estás?`.
+
+This test exposed two local-runtime edge cases now fixed in the service worker/bootstrap:
+
+- some static servers already apply `Content-Encoding: gzip` to `.onnx.gz`, so the response may already be decompressed; the worker now checks the gzip magic bytes before invoking `DecompressionStream`;
+- local Vite preview already sends cross-origin-isolation headers, so the old `!crossOriginIsolated` guard prevented service-worker registration entirely; registration is now unconditional, with the one-time reload still used so the page becomes controlled.

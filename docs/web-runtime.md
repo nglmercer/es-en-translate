@@ -141,3 +141,14 @@ node benchmark-local.mjs public/models/webtiny48k-en-es q8 2 3
 ```
 
 `test-translate-local.mjs` and `test-translate-webgpu.mjs` expect local model files under `web/public/models/`; those files are intentionally gitignored and should be published separately.
+
+
+## Web v2 export-first models
+
+See [web-v2.md](web-v2.md) for the frequency-vocabulary v2 pipeline. The browser supports these optional local/remote artifact families through the `model` query parameter:
+
+- `?model=v2`: 32k frequency vocabulary, 3 decoder layers; intended production efficiency candidate;
+- `?model=v2fast`: 32k frequency vocabulary, 2 decoder layers; experimental lowest-latency variant with worse long-text quality;
+- `?model=v2d4`: 32k frequency vocabulary, full 4 decoder layers; quality-preserving compression baseline.
+
+The default without a query parameter remains the validated 48k production artifact.

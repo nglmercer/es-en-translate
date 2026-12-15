@@ -40,6 +40,8 @@ def main():
     parser.add_argument("--gzip", action="store_true", help="Also write deterministic gzip copies for browser-side decompression")
     parser.add_argument("--gzip-only", action="store_true", help="Remove uncompressed ONNX files after verifying the gzip copies")
     args = parser.parse_args()
+    if args.gzip_only:
+        args.gzip = True
 
     export = Path(args.export)
     q8 = Path(args.q8_dir)

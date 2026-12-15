@@ -20,8 +20,16 @@ function appAssetPath(path: string) {
   return new URL(path, window.location.href).pathname
 }
 
-const modelVersion = new URLSearchParams(window.location.search).get('model') === 'v2' ? 'v2' : 'v1'
-const modelArtifactPrefix = modelVersion === 'v2' ? 'webv2-32k-d2' : 'webtiny48k'
+const modelArtifactPrefixes = {
+  v1: 'webtiny48k',
+  v2: 'webv2-32k-d3',
+  v2fast: 'webv2-32k-d2',
+  v2d4: 'webv2-32k-d4',
+} as const
+type ModelVersion = keyof typeof modelArtifactPrefixes
+const requestedModel = new URLSearchParams(window.location.search).get('model') as ModelVersion | null
+const modelVersion: ModelVersion = requestedModel && requestedModel in modelArtifactPrefixes ? requestedModel : 'v1'
+const modelArtifactPrefix = modelArtifactPrefixes[modelVersion]
 const translatorModels = {
   'en-es': {
     local: appAssetPath(`./models/${modelArtifactPrefix}-en-es`),
