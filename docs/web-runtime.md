@@ -28,6 +28,7 @@ The 48k student has about 60.8M parameters per direction. Its embedding table is
 Each Hugging Face web repository should contain this layout:
 
 ```text
+README.md
 config.json
 generation_config.json
 special_tokens_map.json

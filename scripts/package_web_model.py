@@ -53,6 +53,24 @@ def main():
         if source.exists():
             shutil.copy2(source, out / name)
 
+    readme = f"""---
+license: apache-2.0
+tags:
+  - translation
+  - onnx
+  - transformers.js
+---
+
+# {out.name}
+
+Quantized ONNX browser artifact for Spanish-English translation with Transformers.js.
+
+This repository is a web runtime artifact, not the original PyTorch checkpoint. The `.onnx.gz` files are lossless gzip copies intended to be decompressed transparently by the service worker in `nglmercer/es-en-translate`. ONNX byte hashes and verification results are recorded in `web-model.json`.
+
+See https://github.com/nglmercer/es-en-translate/blob/main/docs/web-runtime.md for conversion, validation and integration details.
+"""
+    (out / "README.md").write_text(readme, encoding="utf-8")
+
     files = {
         "encoder_model_quantized.onnx": q8 / "encoder_model_quantized.onnx",
         "decoder_model_merged_quantized.onnx": q8 / "decoder_model_merged_quantized.onnx",
