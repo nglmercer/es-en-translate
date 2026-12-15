@@ -88,7 +88,14 @@ def main():
     parser.add_argument("--es-en-model", required=True)
     parser.add_argument("--work-dir", required=True)
     parser.add_argument("--vocab-size", type=int, default=48001)
+    parser.add_argument("--student-method", choices=["prefix", "frequency", "existing"], default="prefix")
+    parser.add_argument("--frequency-file", action="append", default=[], help="Parallel jsonl used for frequency-aware vocabulary selection; repeatable")
+    parser.add_argument("--encoder-layers", type=int, default=None)
+    parser.add_argument("--decoder-layers", type=int, default=None)
+    parser.add_argument("--source-weight", type=float, default=1.0)
+    parser.add_argument("--artifact-prefix", default=None, help="Override output artifact prefix, e.g. webv2f32k-e6d2")
     parser.add_argument("--overwrite", action="store_true")
+    parser.add_argument("--required-free-gb", type=float, default=3.0, help="Fail before conversion when free disk space is below this estimate")
     parser.add_argument("--gzip-only-artifacts", action="store_true", help="Omit uncompressed ONNX files after verifying the gzip copies")
     parser.add_argument("--python", default=sys.executable, help="Python with the conversion dependencies")
     args = parser.parse_args()
@@ -100,6 +107,10 @@ def main():
             raise SystemExit(f"{work} exists; pass --overwrite for a clean rebuild")
         shutil.rmtree(work)
     work.mkdir(parents=True)
+    free_bytes = shutil.disk_usage(work).free
+    required_bytes = int(args.required_free_gb * (1024 ** 3))
+    if free_bytes < required_bytes:
+        raise SystemExit(f"not enough free disk space for ONNX conversion: {free_bytes / (1024 ** 3):.1f} GiB free, need about {args.required_free_gb:.1f} GiB")
 
     models = {
         "en-es": resolve_model_path(args.en_es_model, work),
@@ -107,13 +118,18 @@ def main():
     }
     manifest = {
         "vocab_size": args.vocab_size,
+        "student_method": args.student_method,
+        "encoder_layers": args.encoder_layers,
+        "decoder_layers": args.decoder_layers,
+        "source_weight": args.source_weight,
         "inputs": {},
         "steps": {},
         "outputs": {},
     }
 
     for direction, model_path in models.items():
-        name = f"webtiny{str(args.vocab_size)[:2]}k-{direction}"
+        prefix = args.artifact_prefix or f"webtiny{str(args.vocab_size)[:2]}k"
+        name = f"{prefix}-{direction}"
         input_weight = model_path / "model.safetensors"
         manifest["inputs"][direction] = {
             "model": str(model_path),
@@ -121,16 +137,50 @@ def main():
         }
 
         tokenizer_path = work / "tokenizers" / f"{name}.full-tokenizer.json"
-        write_full_tokenizer(model_path, tokenizer_path)
+        if args.student_method != "existing":
+            write_full_tokenizer(model_path, tokenizer_path)
 
         student = work / "students" / name
-        manifest["steps"][f"{direction}-student-seconds"] = run([
-            args.python, str(repo / "scripts/create_web_vocab_student.py"),
-            "--model", str(model_path),
-            "--tokenizer-json", str(tokenizer_path),
-            "--output", str(student),
-            "--vocab-size", str(args.vocab_size),
-        ], repo, work / f"{name}-student.log")
+        if args.student_method == "existing":
+            student = model_path
+            student_command = None
+        elif args.student_method == "frequency":
+            if not args.frequency_file:
+                raise SystemExit("--student-method frequency requires at least one --frequency-file")
+            student_command = [
+                args.python, str(repo / "scripts/create_frequency_vocab_student.py"),
+                "--model", str(model_path),
+                "--tokenizer-json", str(tokenizer_path),
+                "--direction", direction,
+                "--output", str(student),
+                "--vocab-size", str(args.vocab_size),
+                "--counts-cache", str(work / "frequency-counts.json"),
+                "--source-weight", str(args.source_weight),
+            ]
+            for frequency_file in args.frequency_file:
+                student_command.extend(["--frequency-file", frequency_file])
+            if args.encoder_layers is not None:
+                student_command.extend(["--encoder-layers", str(args.encoder_layers)])
+            if args.decoder_layers is not None:
+                student_command.extend(["--decoder-layers", str(args.decoder_layers)])
+        else:
+            if args.encoder_layers is not None or args.decoder_layers is not None:
+                raise SystemExit("layer overrides require --student-method frequency")
+            student_command = [
+                args.python, str(repo / "scripts/create_web_vocab_student.py"),
+                "--model", str(model_path),
+                "--tokenizer-json", str(tokenizer_path),
+                "--output", str(student),
+                "--vocab-size", str(args.vocab_size),
+            ]
+        if student_command is not None:
+            manifest["steps"][f"{direction}-student-seconds"] = run(student_command, repo, work / f"{name}-student.log")
+        if args.student_method == "frequency":
+            run([
+                args.python, str(repo / "scripts/validate_frequency_student.py"),
+                "--source-model", str(model_path),
+                "--student", str(student),
+            ], repo, work / f"{name}-validate-student.log")
 
         exports = work / "exports"
         manifest["steps"][f"{direction}-convert-seconds"] = run([
@@ -138,6 +188,7 @@ def main():
             "--model_id", str(student),
             "--task", "text2text-generation-with-past",
             "--output_parent_dir", str(exports),
+            "--output_name", name,
             "--skip_validation", "true",
         ], repo, work / f"{name}-convert.log")
         export = exports / name

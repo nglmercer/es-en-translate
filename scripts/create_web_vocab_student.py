@@ -27,9 +27,11 @@ def main():
 
     model = MarianMTModel.from_pretrained(args.model)
     old_weight = model.get_input_embeddings().weight.detach().clone()
+    old_logits_bias = model.final_logits_bias.detach().clone()
     old_pad_id = model.config.pad_token_id
     model.resize_token_embeddings(vocab_size)
     new_weight = model.get_input_embeddings().weight.detach()
+    new_logits_bias = model.final_logits_bias.detach()
 
     vocab = json.load(open(Path(args.model) / "vocab.json", encoding="utf-8"))
     en_piece = vocab.get("▁English", 5)
@@ -39,6 +41,9 @@ def main():
         new_weight[to_en_id] = old_weight[en_piece]
         new_weight[to_es_id] = old_weight[es_piece]
         new_weight[pad_id] = old_weight[old_pad_id]
+        new_logits_bias[0, to_en_id] = old_logits_bias[0, en_piece]
+        new_logits_bias[0, to_es_id] = old_logits_bias[0, es_piece]
+        new_logits_bias[0, pad_id] = old_logits_bias[0, old_pad_id]
 
     model.config.vocab_size = vocab_size
     model.config.decoder_vocab_size = vocab_size

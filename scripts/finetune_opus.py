@@ -117,7 +117,7 @@ def main():
         length_column_name="length",
         remove_unused_columns=True,
     )
-    trainer = Trainer(model=model, args=train_args, train_dataset=train_tok, eval_dataset=valid_tok, data_collator=collator)
+    trainer = Trainer(model=model, args=train_args, train_dataset=train_tok, eval_dataset=valid_tok, data_collator=collator, processing_class=tokenizer)
     trainer.train()
     trainer.save_model(out / "final")
     tokenizer.save_pretrained(out / "final")

@@ -103,6 +103,12 @@ class ConversionArguments:
             "help": "Path where the converted model will be saved to."
         }
     )
+    output_name: Optional[str] = field(
+        default=None,
+        metadata={
+            "help": "Output directory name inside output_parent_dir. Defaults to the model id or local directory basename."
+        }
+    )
 
     task: Optional[str] = field(
         default='auto',
@@ -197,7 +203,8 @@ def main():
     model_id = conv_args.model_id
     tokenizer_id = conv_args.tokenizer_id or model_id
 
-    model_output_name = os.path.basename(os.path.abspath(model_id)) if os.path.isdir(model_id) else model_id
+    default_output_name = os.path.basename(os.path.abspath(model_id)) if os.path.isdir(model_id) else model_id
+    model_output_name = conv_args.output_name or default_output_name
     output_model_folder = os.path.join(conv_args.output_parent_dir, model_output_name)
 
     # Create output folder
@@ -270,7 +277,9 @@ def main():
     # Handle special cases
     if config.model_type == 'marian':
         from .extra.marian import generate_tokenizer_json
-        tokenizer_json = generate_tokenizer_json(model_id, tokenizer)
+        tokenizer_json = generate_tokenizer_json(tokenizer_id, tokenizer)
+        if tokenizer is not None:
+            tokenizer.save_pretrained(output_model_folder)
 
         with open(os.path.join(output_model_folder, 'tokenizer.json'), 'w', encoding='utf-8') as fp:
             json.dump(tokenizer_json, fp, indent=4)

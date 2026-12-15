@@ -20,9 +20,17 @@ function appAssetPath(path: string) {
   return new URL(path, window.location.href).pathname
 }
 
+const modelVersion = new URLSearchParams(window.location.search).get('model') === 'v2' ? 'v2' : 'v1'
+const modelArtifactPrefix = modelVersion === 'v2' ? 'webv2-32k-d2' : 'webtiny48k'
 const translatorModels = {
-  'en-es': { local: appAssetPath('./models/webtiny48k-en-es'), remote: 'melser/es-en-translate-webtiny48k-en-es' },
-  'es-en': { local: appAssetPath('./models/webtiny48k-es-en'), remote: 'melser/es-en-translate-webtiny48k-es-en' },
+  'en-es': {
+    local: appAssetPath(`./models/${modelArtifactPrefix}-en-es`),
+    remote: `melser/es-en-translate-${modelArtifactPrefix}-en-es`,
+  },
+  'es-en': {
+    local: appAssetPath(`./models/${modelArtifactPrefix}-es-en`),
+    remote: `melser/es-en-translate-${modelArtifactPrefix}-es-en`,
+  },
 } as const
 const inputText = ref('Hello world. How are you?')
 const outputText = ref('')
@@ -41,7 +49,7 @@ function ensureWorker() {
     if (message.type === 'result') {
       outputText.value = message.text
       translating.value = false
-      translatorMeta.value = `${message.latency.toFixed(0)} ms · ${message.device} · ${message.dtype}`
+      translatorMeta.value = `${message.latency.toFixed(0)} ms · ${message.device} · ${message.dtype} · ${modelVersion}`
       translatorStatus.value = 'Ready'
     } else if (message.type === 'error') {
       translating.value = false
