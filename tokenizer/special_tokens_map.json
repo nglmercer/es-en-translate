@@ -1,0 +1,10 @@
+{
+  "additional_special_tokens": [
+    "<to_en>",
+    "<to_es>"
+  ],
+  "bos_token": "<s>",
+  "eos_token": "</s>",
+  "pad_token": "<pad>",
+  "unk_token": "<unk>"
+}

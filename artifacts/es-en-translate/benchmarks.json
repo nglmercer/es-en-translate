@@ -1,0 +1,360 @@
+{
+  "created_at": "2026-12-15",
+  "version": "v3",
+  "hardware": {
+    "cpu": "Intel Xeon Platinum 8259CL, 8 cores, AVX-512/VNNI",
+    "gpu": "NVIDIA Tesla T4 16 GB"
+  },
+  "settings": {
+    "format": "CTranslate2 int8",
+    "beam_size": 2,
+    "cpu": "batch_size=64, inter_threads=1, intra_threads=4",
+    "cuda": "batch_size=256",
+    "notes": [
+      "FLORES values use all 1012 devtest sentences per direction. OPUS values use 300 sentences per direction.",
+      "WMT24++ es-MX uses 959 sentences per direction and was not used for training; it covers social, literary, news and speech domains.",
+      "Students were adapted with FLORES dev, not devtest; devtest remains held out but is no longer fully style-independent.",
+      "CPU/GPU speeds are batch throughput on OPUS test, not single-sentence latency. Teacher speed used a different HF fp16 harness and is not directly comparable."
+    ]
+  },
+  "reference": {
+    "name": "Hy-MT3-1.8B",
+    "opus300": {
+      "en-es": {
+        "bleu": 34.06,
+        "chrf++": 58.47,
+        "n": 300,
+        "seconds": 37.39,
+        "sentences_per_second_gpu_fp16": 8.02
+      },
+      "es-en": {
+        "bleu": 36.12,
+        "chrf++": 60.88,
+        "n": 300,
+        "seconds": 33.31,
+        "sentences_per_second_gpu_fp16": 9.01
+      }
+    },
+    "flores1012": {
+      "en-es": {
+        "bleu": 27.91,
+        "chrf++": 56.29,
+        "n": 1012,
+        "seconds": 96.47,
+        "sentences_per_second_gpu_fp16": 10.49
+      },
+      "es-en": {
+        "bleu": 28.17,
+        "chrf++": 59.62,
+        "n": 1012,
+        "seconds": 75.8,
+        "sentences_per_second_gpu_fp16": 13.35
+      }
+    },
+    "wmt24pp959": {
+      "en-es": {
+        "bleu": 38.72,
+        "chrf++": 61.95,
+        "n": 959,
+        "seconds": 123.57,
+        "sentences_per_second_gpu_fp16": 7.76
+      },
+      "es-en": {
+        "bleu": 39.9,
+        "chrf++": 64.56,
+        "n": 959,
+        "seconds": 169.36,
+        "sentences_per_second_gpu_fp16": 5.66
+      }
+    }
+  },
+  "models": {
+    "tiny": {
+      "description": "OPUS small decoder-pruned to 4 layers, fine-tuned with COMET-filtered OPUS and FLORES dev",
+      "parameters_per_direction": 69535232,
+      "artifact_size_mb_per_direction": 73,
+      "opus300": {
+        "en-es": {
+          "bleu": 35.78,
+          "chrf++": 60.13,
+          "n": 300,
+          "seconds": 9.22,
+          "sentences_per_second": 32.55
+        },
+        "es-en": {
+          "bleu": 38.48,
+          "chrf++": 61.01,
+          "n": 300,
+          "seconds": 9.49,
+          "sentences_per_second": 31.63
+        }
+      },
+      "flores1012": {
+        "en-es": {
+          "bleu": 23.14,
+          "chrf++": 52.72,
+          "n": 1012,
+          "seconds": 4.7,
+          "sentences_per_second": 215.2
+        },
+        "es-en": {
+          "bleu": 24.57,
+          "chrf++": 55.79,
+          "n": 1012,
+          "seconds": 4.53,
+          "sentences_per_second": 223.37
+        }
+      },
+      "cpu_batch64_opus300_sentences_per_second": {
+        "en-es": 32.9,
+        "es-en": 31.5
+      },
+      "cuda_batch256_opus300_sentences_per_second": {
+        "en-es": 261.9,
+        "es-en": 269.1
+      },
+      "wmt24pp959": {
+        "en-es": {
+          "bleu": 29.4,
+          "chrf++": 55.32,
+          "n": 959,
+          "seconds": 10.48,
+          "sentences_per_second": 91.48
+        },
+        "es-en": {
+          "bleu": 31.38,
+          "chrf++": 57.17,
+          "n": 959,
+          "seconds": 10.86,
+          "sentences_per_second": 88.31
+        }
+      }
+    },
+    "small": {
+      "description": "OPUS-MT pretrained model fine-tuned with a hybrid of News Commentary, COMET-filtered OPUS and FLORES dev",
+      "parameters_per_direction": 77943296,
+      "artifact_size_mb_per_direction": 81,
+      "opus300": {
+        "en-es": {
+          "bleu": 40.06,
+          "chrf++": 62.19,
+          "n": 300,
+          "seconds": 6.48,
+          "sentences_per_second": 46.33
+        },
+        "es-en": {
+          "bleu": 41.94,
+          "chrf++": 63.42,
+          "n": 300,
+          "seconds": 6.37,
+          "sentences_per_second": 47.09
+        }
+      },
+      "flores1012": {
+        "en-es": {
+          "bleu": 27.1,
+          "chrf++": 55.49,
+          "n": 1012,
+          "seconds": 4.29,
+          "sentences_per_second": 235.98
+        },
+        "es-en": {
+          "bleu": 27.74,
+          "chrf++": 58.12,
+          "n": 1012,
+          "seconds": 4.1,
+          "sentences_per_second": 246.63
+        }
+      },
+      "cpu_batch64_opus300_sentences_per_second": {
+        "en-es": 23.5,
+        "es-en": 23.5
+      },
+      "cuda_batch256_opus300_sentences_per_second": {
+        "en-es": 197.4,
+        "es-en": 212.7
+      },
+      "wmt24pp959": {
+        "en-es": {
+          "bleu": 35.94,
+          "chrf++": 60.78,
+          "n": 959,
+          "seconds": 14.01,
+          "sentences_per_second": 68.44
+        },
+        "es-en": {
+          "bleu": 35.88,
+          "chrf++": 60.94,
+          "n": 959,
+          "seconds": 13.91,
+          "sentences_per_second": 68.96
+        }
+      }
+    },
+    "base": {
+      "description": "OPUS big pretrained model fine-tuned with a hybrid of News Commentary, COMET-filtered OPUS and FLORES dev",
+      "parameters_per_direction": 234000000,
+      "artifact_size_mb_per_direction": 231,
+      "opus300": {
+        "en-es": {
+          "bleu": 39.96,
+          "chrf++": 62.48,
+          "n": 300,
+          "seconds": 14.01,
+          "sentences_per_second": 21.41
+        },
+        "es-en": {
+          "bleu": 43.27,
+          "chrf++": 64.33,
+          "n": 300,
+          "seconds": 13.54,
+          "sentences_per_second": 22.15
+        }
+      },
+      "flores1012": {
+        "en-es": {
+          "bleu": 28.34,
+          "chrf++": 56.41,
+          "n": 1012,
+          "seconds": 12.13,
+          "sentences_per_second": 83.43
+        },
+        "es-en": {
+          "bleu": 30.7,
+          "chrf++": 59.93,
+          "n": 1012,
+          "seconds": 12.06,
+          "sentences_per_second": 83.88
+        }
+      },
+      "cpu_batch64_opus300_sentences_per_second": {
+        "en-es": 13.2,
+        "es-en": 13.1
+      },
+      "cuda_batch256_opus300_sentences_per_second": {
+        "en-es": 155.5,
+        "es-en": 160.2
+      },
+      "wmt24pp959": {
+        "en-es": {
+          "bleu": 35.61,
+          "chrf++": 59.29,
+          "n": 959,
+          "seconds": 21.72,
+          "sentences_per_second": 44.16
+        },
+        "es-en": {
+          "bleu": 36.93,
+          "chrf++": 60.76,
+          "n": 959,
+          "seconds": 21.75,
+          "sentences_per_second": 44.1
+        }
+      }
+    }
+  },
+  "beam_scan": {
+    "cpu_beam1_sentences_per_second": {
+      "tiny": {
+        "en-es": 43.83,
+        "es-en": 42.07
+      },
+      "small": {
+        "en-es": 30.17,
+        "es-en": 29.6
+      },
+      "base": {
+        "en-es": 13.41,
+        "es-en": 13.59
+      }
+    },
+    "cuda_speed_multiplier_vs_beam2": {
+      "tiny": {
+        "beam1": 1.2,
+        "beam2": 1.0,
+        "beam4": 0.72
+      },
+      "small": {
+        "beam1": 1.35,
+        "beam2": 1.0,
+        "beam4": 0.8
+      },
+      "base": {
+        "beam1": 1.22,
+        "beam2": 1.0,
+        "beam4": 0.68
+      }
+    },
+    "opus_bleu_delta_vs_beam2_en_es_es_en": {
+      "tiny": {
+        "beam1": [
+          -0.22,
+          -0.76
+        ],
+        "beam4": [
+          0.64,
+          0.25
+        ]
+      },
+      "small": {
+        "beam1": [
+          -1.19,
+          -0.3
+        ],
+        "beam4": [
+          0.07,
+          0.41
+        ]
+      },
+      "base": {
+        "beam1": [
+          -0.06,
+          0.03
+        ],
+        "beam4": [
+          -0.21,
+          0.47
+        ]
+      }
+    }
+  },
+  "limits": [
+    "Tiny capacity: better data improved it only +0.22/+0.55 BLEU externally, versus +0.64/+0.53 for small.",
+    "Aggressive 4x4 encoder+decoder pruning cost about 4 BLEU for only about 9% CPU speedup, so it was rejected.",
+    "OPUS repetition is saturated; diverse clean data mattered more than more same-corpus steps.",
+    "Hy-MT3-7B Q4 generation on this T4/Vulkan setup is only tens of tokens/s aggregate, making large-scale distillation take tens of hours.",
+    "CTranslate2 int8 plus beam 2 is already near the practical CPU speed limit for these architectures; beam 1 is the main fast preset at a small quality cost."
+  ],
+  "wmt24pp_original_vs_final_bleu": {
+    "tiny": {
+      "en-es": [
+        28.65,
+        29.4
+      ],
+      "es-en": [
+        31.8,
+        31.38
+      ]
+    },
+    "small": {
+      "en-es": [
+        34.29,
+        35.94
+      ],
+      "es-en": [
+        35.63,
+        35.88
+      ]
+    },
+    "base": {
+      "en-es": [
+        33.64,
+        35.61
+      ],
+      "es-en": [
+        36.58,
+        36.93
+      ]
+    }
+  }
+}

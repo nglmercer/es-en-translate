@@ -1,0 +1,468 @@
+<div id="root"></div>
+<script type="text/jsx">
+const qualityRows = [
+  {
+    model: "Hy-MT3-1.8B", tier: "Referencia",
+    flores_en_bleu: 27.91, flores_en_chrf: 56.29, flores_es_bleu: 28.17, flores_es_chrf: 59.62,
+    opus_en_bleu: 34.06, opus_en_chrf: 58.47, opus_es_bleu: 36.12, opus_es_chrf: 60.88,
+    wmt_en_bleu: 38.72, wmt_en_chrf: 61.95, wmt_es_bleu: 39.9, wmt_es_chrf: 64.56,
+  },
+  {
+    model: "tiny 70M", tier: "Estudiante",
+    flores_en_bleu: 23.14, flores_en_chrf: 52.72, flores_es_bleu: 24.57, flores_es_chrf: 55.79,
+    opus_en_bleu: 35.78, opus_en_chrf: 60.13, opus_es_bleu: 38.48, opus_es_chrf: 61.01,
+    wmt_en_bleu: 29.4, wmt_en_chrf: 55.32, wmt_es_bleu: 31.38, wmt_es_chrf: 57.17,
+  },
+  {
+    model: "small 78M", tier: "Estudiante",
+    flores_en_bleu: 27.1, flores_en_chrf: 55.49, flores_es_bleu: 27.74, flores_es_chrf: 58.12,
+    opus_en_bleu: 40.06, opus_en_chrf: 62.19, opus_es_bleu: 41.94, opus_es_chrf: 63.42,
+    wmt_en_bleu: 35.94, wmt_en_chrf: 60.78, wmt_es_bleu: 35.88, wmt_es_chrf: 60.94,
+  },
+  {
+    model: "base 234M", tier: "Estudiante",
+    flores_en_bleu: 28.34, flores_en_chrf: 56.41, flores_es_bleu: 30.7, flores_es_chrf: 59.93,
+    opus_en_bleu: 39.96, opus_en_chrf: 62.48, opus_es_bleu: 43.27, opus_es_chrf: 64.33,
+    wmt_en_bleu: 35.61, wmt_en_chrf: 59.29, wmt_es_bleu: 36.93, wmt_es_chrf: 60.76,
+  },
+];
+
+const speedRows = [
+  { model: "tiny 70M", cpuEn: 32.9, cpuEs: 31.5, cudaEn: 261.9, cudaEs: 269.1, params: 70, size: 73 },
+  { model: "small 78M", cpuEn: 23.5, cpuEs: 23.5, cudaEn: 197.4, cudaEs: 212.7, params: 78, size: 81 },
+  { model: "base 234M", cpuEn: 13.2, cpuEs: 13.1, cudaEn: 155.5, cudaEs: 160.2, params: 234, size: 231 },
+];
+
+const qualityConfig = {
+  value: { label: "Puntuación", color: chartColors[0] },
+};
+const cpuConfig = {
+  en: { label: "en→es", color: chartColors[0] },
+  es: { label: "es→en", color: chartColors[1] },
+};
+const scatterConfig = {
+  tiny: { label: "tiny 70M", color: chartColors[0] },
+  small: { label: "small 78M", color: chartColors[1] },
+  base: { label: "base 234M", color: chartColors[2] },
+};
+
+const beamSpeedRows = [
+  { name: "tiny", beam1: 1.20, beam2: 1.0, beam4: 0.72 },
+  { name: "small", beam1: 1.35, beam2: 1.0, beam4: 0.80 },
+  { name: "base", beam1: 1.22, beam2: 1.0, beam4: 0.68 },
+];
+const beamQualityRows = [
+  { model: "tiny", beam1: "-0.22 / -0.76", beam4: "+0.64 / +0.25" },
+  { model: "small", beam1: "-1.19 / -0.30", beam4: "+0.07 / +0.41" },
+  { model: "base", beam1: "-0.06 / +0.03", beam4: "-0.21 / +0.47" },
+];
+const beamConfig = {
+  beam1: { label: "beam 1", color: chartColors[0] },
+  beam2: { label: "beam 2", color: chartColors[1] },
+  beam4: { label: "beam 4", color: chartColors[2] },
+};
+
+function q(row, dataset, direction, metric) {
+  return row[`${dataset}_${direction}_${metric}`];
+}
+
+function delta(row, reference, dataset, direction, metric) {
+  return q(row, dataset, direction, metric) - q(reference, dataset, direction, metric);
+}
+
+function fmt(x, digits = 2) {
+  return Number(x).toFixed(digits);
+}
+
+function signed(x) {
+  return `${x >= 0 ? "+" : ""}${fmt(x)}`;
+}
+
+function qualityForSpeed(row, dataset, direction, metric) {
+  const qrow = qualityRows.find((r) => r.model === row.model);
+  return q(qrow, dataset, direction, metric);
+}
+
+function Report() {
+  const [dataset, setDataset] = useState("flores");
+  const [direction, setDirection] = useState("en");
+  const [metric, setMetric] = useState("bleu");
+  const [device, setDevice] = useState("cpu");
+
+  const reference = qualityRows[0];
+  const datasetLabel = dataset === "flores" ? "FLORES-200 externo" : dataset === "wmt" ? "WMT24++ es-MX" : "OPUS in-domain";
+  const directionLabel = direction === "en" ? "inglés→español" : "español→inglés";
+  const metricLabel = metric === "bleu" ? "BLEU" : "chrF++";
+  const refValue = q(reference, dataset, direction, metric);
+  const selectedValues = qualityRows.map((row) => q(row, dataset, direction, metric));
+  const yMin = Math.max(0, Math.floor(Math.min(...selectedValues) - 3));
+  const yMax = Math.ceil(Math.max(...selectedValues) + 3);
+  const speedMax = device === "cpu" ? 36 : 290;
+
+  const chartRows = qualityRows.map((row) => ({
+    name: row.model.replace(" 1.8B", ""),
+    value: q(row, dataset, direction, metric),
+    delta: delta(row, reference, dataset, direction, metric),
+  }));
+
+  const cpuRows = speedRows.map((row) => ({ name: row.model, en: row.cpuEn, es: row.cpuEs }));
+  const cudaRows = speedRows.map((row) => ({ name: row.model, en: row.cudaEn, es: row.cudaEs }));
+
+  const scatterSeries = speedRows.map((row) => {
+    const id = row.model.split(" ")[0];
+    return {
+      id,
+      name: row.model,
+      data: [{
+        speed: device === "cpu" ? (direction === "en" ? row.cpuEn : row.cpuEs) : (direction === "en" ? row.cudaEn : row.cudaEs),
+        quality: qualityForSpeed(row, dataset, direction, metric),
+      }],
+    };
+  });
+
+  const bestExternal = qualityRows.slice(1).reduce((best, row) => {
+    const score = row.flores_en_bleu + row.flores_es_bleu;
+    return score > best.score ? { row, score } : best;
+  }, { row: qualityRows[3], score: 0 }).row;
+
+  return (
+    <PageLayout
+      title="Análisis de traducción español↔inglés"
+      subtitle="Comparativa de calidad y velocidad de tiny, small y base contra Hy-MT3-1.8B."
+      themeToggle
+    >
+      <BannerCard>
+        <div className="flex flex-col gap-2">
+          <Text size={16} weight="semibold">Conclusión principal</Text>
+          <Text size={13} className="text-secondary">
+            En FLORES completo, base ya supera al modelo de referencia en ambas direcciones; sin embargo, en WMT24++ es-MX el teacher sigue mejor por unos 3 BLEU. Los estudiantes mejoraron frente a su versión anterior, pero el LLM de referencia conserva ventaja en dominio abierto, literario y social.
+          </Text>
+        </div>
+      </BannerCard>
+
+      <StatsRow>
+        <StatCard label="Gap base en→es FLORES">
+          <StatCardValue>+0.43</StatCardValue>
+          <StatCardCaption>BLEU contra Hy-MT3-1.8B</StatCardCaption>
+        </StatCard>
+        <StatCard label="Gap base es→en FLORES">
+          <StatCardValue>+2.53</StatCardValue>
+          <StatCardCaption>BLEU contra Hy-MT3-1.8B</StatCardCaption>
+        </StatCard>
+        <StatCard label="Tiny en CPU">
+          <StatCardValue>32.9</StatCardValue>
+          <StatCardCaption>frases/s en→es, beam 2</StatCardCaption>
+        </StatCard>
+        <StatCard label="Tiny en T4">
+          <StatCardValue>269</StatCardValue>
+          <StatCardCaption>frases/s es→en, batch 256</StatCardCaption>
+        </StatCard>
+      </StatsRow>
+
+      <Card>
+        <CardContent>
+          <CardBody>
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <Text size={14} weight="semibold">Calidad por modelo</Text>
+                <SegmentedControl value={dataset} onValueChange={setDataset} size="compact">
+                  <SegmentedControlItem value="flores">FLORES externo</SegmentedControlItem>
+                  <SegmentedControlItem value="wmt">WMT24++</SegmentedControlItem>
+                  <SegmentedControlItem value="opus">OPUS in-domain</SegmentedControlItem>
+                </SegmentedControl>
+                <SegmentedControl value={direction} onValueChange={setDirection} size="compact">
+                  <SegmentedControlItem value="en">en→es</SegmentedControlItem>
+                  <SegmentedControlItem value="es">es→en</SegmentedControlItem>
+                </SegmentedControl>
+                <SegmentedControl value={metric} onValueChange={setMetric} size="compact">
+                  <SegmentedControlItem value="bleu">BLEU</SegmentedControlItem>
+                  <SegmentedControlItem value="chrf">chrF++</SegmentedControlItem>
+                </SegmentedControl>
+              </div>
+              <Text size={12} className="text-secondary">
+                {datasetLabel}, {directionLabel}; {dataset === "flores" ? "1012" : dataset === "wmt" ? "959" : "300"} frases por dirección. La línea horizontal marca Hy-MT3-1.8B. El eje Y está recortado para hacer visibles diferencias pequeñas.
+              </Text>
+              <ChartContainer config={qualityConfig} style={{ height: 300, width: "100%" }}>
+                <BarChart data={chartRows} margin={{ top: 12, right: 16, bottom: 8, left: 0 }}>
+                  <ChartGrid />
+                  <ChartXAxis dataKey="name" />
+                  <ChartYAxis title={metricLabel} domain={[yMin, yMax]} />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <ChartBar dataKey="value" radius={[5, 5, 0, 0]} />
+                  <Recharts.ReferenceLine y={refValue} stroke="rgb(var(--text-red))" strokeDasharray="5 5" />
+                </BarChart>
+              </ChartContainer>
+            </div>
+          </CardBody>
+        </CardContent>
+      </Card>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card>
+          <CardContent>
+            <CardBody>
+              <div className="flex flex-col gap-3">
+                <Text size={14} weight="semibold">Velocidad en CPU Xeon</Text>
+                <Text size={12} className="text-secondary">CTranslate2 int8, beam 2, batch 64, intra_threads=4.</Text>
+                <ChartContainer config={cpuConfig} style={{ height: 240, width: "100%" }}>
+                  <BarChart data={cpuRows}>
+                    <ChartGrid />
+                    <ChartXAxis dataKey="name" />
+                    <ChartYAxis title="frases/s" />
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <ChartLegend content={<ChartLegendContent />} />
+                    <ChartBar dataKey="en" radius={[4, 4, 0, 0]} />
+                    <ChartBar dataKey="es" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ChartContainer>
+              </div>
+            </CardBody>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardContent>
+            <CardBody>
+              <div className="flex flex-col gap-3">
+                <Text size={14} weight="semibold">Throughput en T4 CUDA</Text>
+                <Text size={12} className="text-secondary">CTranslate2 int8, beam 2, batch 256; throughput de lote, no latencia.</Text>
+                <ChartContainer config={cpuConfig} style={{ height: 240, width: "100%" }}>
+                  <BarChart data={cudaRows}>
+                    <ChartGrid />
+                    <ChartXAxis dataKey="name" />
+                    <ChartYAxis title="frases/s" />
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <ChartLegend content={<ChartLegendContent />} />
+                    <ChartBar dataKey="en" radius={[4, 4, 0, 0]} />
+                    <ChartBar dataKey="es" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ChartContainer>
+              </div>
+            </CardBody>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardContent>
+          <CardBody>
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1">
+                <Text size={14} weight="semibold">Límite de optimización por beam</Text>
+                <Text size={12} className="text-secondary">Multiplicador de throughput contra beam 2 en T4; los deltas de calidad son BLEU en→es / es→en en OPUS.</Text>
+              </div>
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                <ChartContainer config={beamConfig} style={{ height: 230, width: "100%" }}>
+                  <BarChart data={beamSpeedRows}>
+                    <ChartGrid />
+                    <ChartXAxis dataKey="name" />
+                    <ChartYAxis title="x velocidad" domain={[0, 1.6]} />
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <ChartLegend content={<ChartLegendContent />} />
+                    <ChartBar dataKey="beam1" radius={[4, 4, 0, 0]} />
+                    <ChartBar dataKey="beam2" radius={[4, 4, 0, 0]} />
+                    <ChartBar dataKey="beam4" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ChartContainer>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Modelo</TableHead>
+                      <TableHead>beam 1 ΔBLEU</TableHead>
+                      <TableHead>beam 4 ΔBLEU</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {beamQualityRows.map((row) => (
+                      <TableRow key={row.model}>
+                        <TableCell>{row.model}</TableCell>
+                        <TableCell>{row.beam1}</TableCell>
+                        <TableCell>{row.beam4}</TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+              <Text size={12} className="text-secondary">Beam 2 es el mejor default; beam 1 es un preset rápido y beam 4 no compensa salvo casos concretos.</Text>
+            </div>
+          </CardBody>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent>
+          <CardBody>
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <Text size={14} weight="semibold">Frente calidad-velocidad</Text>
+                <SegmentedControl value={device} onValueChange={setDevice} size="compact">
+                  <SegmentedControlItem value="cpu">CPU</SegmentedControlItem>
+                  <SegmentedControlItem value="cuda">T4 CUDA</SegmentedControlItem>
+                </SegmentedControl>
+              </div>
+              <Text size={12} className="text-secondary">
+                Cada punto usa la selección actual de dataset, dirección y métrica. La línea horizontal es la calidad del modelo de referencia; no se grafica su velocidad porque se midió con otro harness HF fp16.
+              </Text>
+              <ChartContainer config={scatterConfig} style={{ height: 330, width: "100%" }}>
+                <ScatterChart margin={{ top: 16, right: 24, bottom: 8, left: 0 }}>
+                  <ChartGrid />
+                  <ChartXAxis type="number" dataKey="speed" title="frases/s" domain={[0, speedMax]} />
+                  <ChartYAxis type="number" dataKey="quality" title={metricLabel} domain={[yMin, yMax]} />
+                  <ChartTooltip content={<ChartTooltipContent />} />
+                  <ChartLegend content={<ChartLegendContent />} />
+                  {scatterSeries.map((s) => (
+                    <Scatter key={s.id} name={s.name} data={s.data} fill={scatterConfig[s.id].color} shape="circle" />
+                  ))}
+                  <Recharts.ReferenceLine y={refValue} stroke="rgb(var(--text-red))" strokeDasharray="5 5" />
+                </ScatterChart>
+              </ChartContainer>
+            </div>
+          </CardBody>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent>
+          <CardBody>
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1">
+                <Text size={14} weight="semibold">Comparativa exacta</Text>
+                <Text size={12} className="text-secondary">BLEU/chrF++; los deltas son contra Hy-MT3-1.8B en la misma dirección y dataset.</Text>
+              </div>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Modelo</TableHead>
+                    <TableHead>FLORES en→es</TableHead>
+                    <TableHead>Δ BLEU</TableHead>
+                    <TableHead>FLORES es→en</TableHead>
+                    <TableHead>Δ BLEU</TableHead>
+                    <TableHead>WMT en→es</TableHead>
+                    <TableHead>WMT es→en</TableHead>
+                    <TableHead>OPUS en→es</TableHead>
+                    <TableHead>OPUS es→en</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {qualityRows.map((row) => (
+                    <TableRow key={row.model}>
+                      <TableCell>{row.model}</TableCell>
+                      <TableCell>{fmt(row.flores_en_bleu)} / {fmt(row.flores_en_chrf)}</TableCell>
+                      <TableCell className={row.model === reference.model ? "text-secondary" : delta(row, reference, "flores", "en", "bleu") >= 0 ? "text-green" : "text-red"}>
+                        {row.model === reference.model ? "—" : signed(delta(row, reference, "flores", "en", "bleu"))}
+                      </TableCell>
+                      <TableCell>{fmt(row.flores_es_bleu)} / {fmt(row.flores_es_chrf)}</TableCell>
+                      <TableCell className={row.model === reference.model ? "text-secondary" : delta(row, reference, "flores", "es", "bleu") >= 0 ? "text-green" : "text-red"}>
+                        {row.model === reference.model ? "—" : signed(delta(row, reference, "flores", "es", "bleu"))}
+                      </TableCell>
+                      <TableCell>{fmt(row.wmt_en_bleu)} / {fmt(row.wmt_en_chrf)}</TableCell>
+                      <TableCell>{fmt(row.wmt_es_bleu)} / {fmt(row.wmt_es_chrf)}</TableCell>
+                      <TableCell>{fmt(row.opus_en_bleu)} / {fmt(row.opus_en_chrf)}</TableCell>
+                      <TableCell>{fmt(row.opus_es_bleu)} / {fmt(row.opus_es_chrf)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          </CardBody>
+        </CardContent>
+      </Card>
+
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        <Card>
+          <CardContent>
+            <CardBody>
+              <div className="flex flex-col gap-2">
+                <Badge>base</Badge>
+                <Text size={14} weight="semibold">Mejor calidad general</Text>
+                <Text size={12} className="text-secondary">Supera al teacher en FLORES completo en ambas direcciones. Coste: 234M parámetros y 231 MB int8 por dirección.</Text>
+              </div>
+            </CardBody>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent>
+            <CardBody>
+              <div className="flex flex-col gap-2">
+                <Badge>small</Badge>
+                <Text size={14} weight="semibold">Mejor equilibrio</Text>
+                <Text size={12} className="text-secondary">Queda a 0.81 BLEU del teacher en→es y 0.43 es→en, con 23.5 frases/s en CPU y 81 MB int8 por dirección.</Text>
+              </div>
+            </CardBody>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent>
+            <CardBody>
+              <div className="flex flex-col gap-2">
+                <Badge>tiny</Badge>
+                <Text size={14} weight="semibold">Máxima velocidad</Text>
+                <Text size={12} className="text-secondary">El tiny podado llega a 32.9 frases/s CPU y 269 frases/s T4 batch, pero sigue 3.6–4.8 BLEU por debajo del teacher en FLORES.</Text>
+              </div>
+            </CardBody>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardContent>
+          <CardBody>
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1">
+                <Text size={14} weight="semibold">Límites medidos</Text>
+                <Text size={12} className="text-secondary">Estos son los cuellos de botella que ya no se resuelven solo con más pasos de entrenamiento.</Text>
+              </div>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Límite</TableHead>
+                    <TableHead>Evidencia medida</TableHead>
+                    <TableHead>Consecuencia</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  <TableRow>
+                    <TableCell>Capacidad del tiny</TableCell>
+                    <TableCell>Con mejores datos sube +0.22/+0.55 BLEU externo; small sube +0.75/+0.51</TableCell>
+                    <TableCell>El tiny necesita sacrificar calidad o aceptar un modelo mayor</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell>Arquitectura</TableCell>
+                    <TableCell>Podar también el encoder a 4x4 bajó en→es de 22.97 a 18.80 BLEU y solo aceleró ~9%</TableCell>
+                    <TableCell>La poda agresiva no compensa; decoder-pruning sí compensó</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell>Datos</TableCell>
+                    <TableCell>OPUS está saturado; FLORES mejoró al añadir News Commentary y filtrado COMET</TableCell>
+                    <TableCell>La siguiente mejora depende de datos diversos y limpios, no de repetir OPUS</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell>Generalización</TableCell>
+                    <TableCell>Base supera al teacher en FLORES, pero queda 3.0–3.1 BLEU por debajo en WMT24++ es-MX</TableCell>
+                    <TableCell>El salto siguiente requiere mejor cobertura de dominio social/literario o un teacher más fuerte</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell>Teacher local</TableCell>
+                    <TableCell>Hy-MT3-7B Q4 en Vulkan/T4 generó unas decenas de tokens/s agregados</TableCell>
+                    <TableCell>Destilarlo a gran escala tardaría decenas de horas en esta máquina</TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell>Hardware</TableCell>
+                    <TableCell>CPU: 8 núcleos; T4: 16 GB; base usa ~7.9 GB VRAM en fine-tuning batch 48</TableCell>
+                    <TableCell>Se puede entrenar estudiantes, pero no hacer full fine-tune de teachers grandes</TableCell>
+                  </TableRow>
+                </TableBody>
+              </Table>
+            </div>
+          </CardBody>
+        </CardContent>
+      </Card>
+
+      <Footnote>
+        Evaluación: FLORES-200 devtest completo, 1012 frases por dirección; WMT24++ es-MX, 959 frases por dirección; OPUS usa 300 frases por dirección y está cerca del dominio de entrenamiento. Los estudiantes se adaptaron con FLORES dev, no devtest, así que FLORES sigue siendo held-out pero ya no es totalmente independiente de estilo. WMT24++ no se usó para entrenar y tiene dominios social, literario, noticias y speech. Velocidad medida en Intel Xeon Platinum 8259CL de 8 núcleos y Tesla T4, CTranslate2 int8, beam 2. Las velocidades CUDA son throughput con batch 256, no latencia por frase. La velocidad de Hy-MT3-1.8B no se compara directamente porque se ejecutó con Transformers fp16 y no con CTranslate2.
+      </Footnote>
+    </PageLayout>
+  );
+}
+render(<Report />);
+</script>

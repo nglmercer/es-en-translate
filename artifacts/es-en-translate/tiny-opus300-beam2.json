@@ -1,0 +1,16 @@
+{
+  "en-es": {
+    "bleu": 35.78,
+    "chrf++": 60.13,
+    "n": 300,
+    "seconds": 9.22,
+    "sentences_per_second": 32.55
+  },
+  "es-en": {
+    "bleu": 38.48,
+    "chrf++": 61.01,
+    "n": 300,
+    "seconds": 9.49,
+    "sentences_per_second": 31.63
+  }
+}

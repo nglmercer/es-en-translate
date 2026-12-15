@@ -1,0 +1,10 @@
+/data/
+/es-en-translate-*-v3/
+*.zip
+*.safetensors
+*.bin
+*.pt
+*.ckpt
+__pycache__/
+.venv/
+.env
