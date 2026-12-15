@@ -68,6 +68,8 @@ Lossless compression is still worthwhile because int8 weight tensors are not ran
 
 `coi-sw.js` transparently rewrites whole-file `.onnx` requests to `.onnx.gz` when that file exists and decompresses them with the browser-native gzip `DecompressionStream`. Gzip is lossless, so the ONNX bytes are identical after decompression. It falls back to the uncompressed URL otherwise. It also shares the decompressed buffer for concurrent encoder/decoder session creation, avoiding duplicate downloads during first load. Range requests are not compressed because they cannot be mapped through a gzip stream.
 
+Hugging Face serves `.gz` objects as `application/gzip` without a `Content-Encoding: gzip` header, so the browser does not transparently decompress them before the service worker sees the bytes. This was checked against an existing public `.jsonl.gz` object; the response starts with the gzip magic bytes `1f8b`.
+
 The default clean build writes both uncompressed and `.gz` files. The uncompressed files are a compatibility fallback; browsers with the service worker download only the gzip copies. A gzip-only artifact is sufficient for modern browsers and is the configuration validated end-to-end here; use `--gzip-only-artifacts` when fallback compatibility is not needed.
 
 ## Publishing
