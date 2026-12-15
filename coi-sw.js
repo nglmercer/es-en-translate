@@ -35,6 +35,8 @@ async function compressedOnnxBuffer(url, request) {
       const compressed = await fetch(compressedRequest)
       if (!compressed.ok || !compressed.body) return null
       const compressedBytes = await compressed.arrayBuffer()
+      const bytes = new Uint8Array(compressedBytes)
+      if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return compressedBytes
       const stream = new Response(compressedBytes).body.pipeThrough(new DecompressionStream('gzip'))
       return new Response(stream).arrayBuffer()
     })()
