@@ -1,4 +1,4 @@
-# es-en-translate-distill
+# ES–EN Translate
 
 Training, evaluation and deployment files for the Spanish-English translation students trained in this project.
 
@@ -10,15 +10,19 @@ Training, evaluation and deployment files for the Spanish-English translation st
 - `reports/es-en-analysis-v3.html`: interactive quality/speed report.
 - `artifacts/es-en-translate/`: lightweight inference wrapper, requirements, licenses, benchmark JSON and evaluation summaries. Model weight directories are intentionally not included here; they are packaged separately.
 
-## Final model packages
+## Models on Hugging Face
 
-The recommended v3 weights are packaged separately:
+[Compare quality and throughput](https://nglmercer.github.io/es-en-translate/) across both directions. Each repository includes Transformers safetensors and a CTranslate2 INT8 export.
 
-- `es-en-translate-tiny-v3.zip`
-- `es-en-translate-small-v3.zip`
-- `es-en-translate-base-v3.zip`
+| Model | English → Spanish | Spanish → English |
+| --- | --- | --- |
+| Tiny v3 | [EN → ES](https://huggingface.co/melser/es-en-translate-tiny-en-es-v3) | [ES → EN](https://huggingface.co/melser/es-en-translate-tiny-es-en-v3) |
+| Small v3 | [EN → ES](https://huggingface.co/melser/es-en-translate-small-en-es-v3) | [ES → EN](https://huggingface.co/melser/es-en-translate-small-es-en-v3) |
+| Base v3 | [EN → ES](https://huggingface.co/melser/es-en-translate-base-en-es-v3) | [ES → EN](https://huggingface.co/melser/es-en-translate-base-es-en-v3) |
 
-Each model zip contains both directions in Hugging Face safetensors format under `hf/` and CTranslate2 int8 exports under `ctranslate2/`.
+## Benchmark website
+
+The Vue 3 and TypeScript app reads [benchmarks.json](artifacts/es-en-translate/benchmarks.json) at build time. Run `npm ci` and `npm run dev` in `web/`. To check the production build, run `npm run build`, `npx playwright install chromium` and `npm test`. GitHub Pages serves the contents of `web/dist/` from the `gh-pages` branch.
 
 ## Training environment used
 
@@ -35,10 +39,11 @@ Hardware used for the final round: Intel Xeon Platinum 8259CL with 8 cores and N
 
 ## Quick inference
 
-After unpacking a model zip:
+From the project root, download just the English to Spanish Base INT8 export:
 
 ```bash
-pip install ctranslate2 sentencepiece
+pip install -r artifacts/es-en-translate/requirements.txt huggingface_hub
+hf download melser/es-en-translate-base-en-es-v3 --include "ctranslate2/base-en-es-int8/*" --local-dir es-en-translate-base-v3
 python artifacts/es-en-translate/translate.py \
   --model es-en-translate-base-v3/ctranslate2/base-en-es-int8 \
   --text "Hello world. How are you?"
