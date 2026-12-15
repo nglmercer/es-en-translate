@@ -11,3 +11,6 @@ __pycache__/
 
 /web/node_modules/
 /web/dist/
+
+# Local web model artifacts (publish weights separately)
+/web/public/models/

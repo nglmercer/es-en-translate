@@ -80,6 +80,8 @@ def make_bidirectional(batch):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--size", choices=sorted(MODEL_SHAPES), required=True)
+    parser.add_argument("--encoder-layers", type=int, default=None)
+    parser.add_argument("--decoder-layers", type=int, default=None)
     parser.add_argument("--tokenizer", default="tokenizer")
     parser.add_argument("--train-file", default="data/train.jsonl")
     parser.add_argument("--valid-file", default="data/validation.jsonl")
@@ -167,8 +169,12 @@ def main():
         desc="tokenizing validation",
     )
 
-    shape = MODEL_SHAPES[args.size]
-    model_vocab_size = len(tokenizer) + 1
+    shape = dict(MODEL_SHAPES[args.size])
+    if args.encoder_layers is not None:
+        shape["encoder_layers"] = args.encoder_layers
+    if args.decoder_layers is not None:
+        shape["decoder_layers"] = args.decoder_layers
+    model_vocab_size = max(tokenizer.get_vocab().values()) + 1
     config_kwargs = {
         "vocab_size": model_vocab_size,
         "decoder_start_token_id": pad_id,

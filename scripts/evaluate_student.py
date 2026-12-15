@@ -14,11 +14,11 @@ def batched(items, size):
         yield items[i : i + size]
 
 
-def generate_direction(model, tokenizer, rows, direction, batch_size, max_len, max_new_tokens, device):
+def generate_direction(model, tokenizer, rows, direction, batch_size, max_len, max_new_tokens, device, beam_size, use_tags=True):
     tag = "<to_es>" if direction == "en-es" else "<to_en>"
     source_key = "en" if direction == "en-es" else "es"
     target_key = "es" if direction == "en-es" else "en"
-    sources = [f"{tag} {row[source_key]}" for row in rows]
+    sources = [f"{tag} {row[source_key]}" if use_tags else row[source_key] for row in rows]
     refs = [row[target_key] for row in rows]
     hyps = []
     model.eval()
@@ -34,7 +34,7 @@ def generate_direction(model, tokenizer, rows, direction, batch_size, max_len, m
                 input_ids=input_ids,
                 attention_mask=attention_mask,
                 max_new_tokens=max_new_tokens,
-                num_beams=4,
+                num_beams=beam_size,
                 no_repeat_ngram_size=3,
             )
             hyps.extend(tokenizer.batch_decode(out, skip_special_tokens=True))
@@ -51,6 +51,9 @@ def main():
     parser.add_argument("--batch-size", type=int, default=16)
     parser.add_argument("--max-len", type=int, default=160)
     parser.add_argument("--max-new-tokens", type=int, default=160)
+    parser.add_argument("--beam-size", type=int, default=4)
+    parser.add_argument("--no-tags", action="store_true")
+    parser.add_argument("--direction", choices=["en-es", "es-en"], default=None)
     args = parser.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -61,9 +64,10 @@ def main():
 
     result = {}
     output_rows = []
-    for direction in ["en-es", "es-en"]:
+    directions = [args.direction] if args.direction else ["en-es", "es-en"]
+    for direction in directions:
         hyps, refs = generate_direction(
-            model, tokenizer, rows, direction, args.batch_size, args.max_len, args.max_new_tokens, device
+            model, tokenizer, rows, direction, args.batch_size, args.max_len, args.max_new_tokens, device, args.beam_size, not args.no_tags
         )
         bleu = sacrebleu.corpus_bleu(hyps, [refs])
         chrf = sacrebleu.corpus_chrf(hyps, [refs])

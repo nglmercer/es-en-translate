@@ -10,6 +10,8 @@ try {
     const page = await browser.newPage({viewport:{width,height:900}})
     await page.goto(process.env.SITE_URL || server.resolvedUrls.local[0])
     await page.waitForSelector('.bar')
+    assert.ok(await page.locator('textarea').count())
+    assert.ok(await page.getByRole('button', { name: 'Translate locally' }).isVisible())
     await page.evaluate(() => document.fonts.ready)
     if (process.env.SCREENSHOT_DIR) await page.screenshot({path:process.env.SCREENSHOT_DIR+'/'+width+'.png',fullPage:true})
     for (const direction of ['en-es','es-en']) {

@@ -16,6 +16,72 @@ const metric = ref<keyof typeof metrics>('bleu')
 const speed = computed(() => metric.value === 'cpu' || metric.value === 'gpu')
 const models = ['base', 'small', 'tiny'] as const
 
+const translatorModels = {
+  'en-es': { local: './models/webtiny48k-en-es', remote: 'melser/es-en-translate-webtiny48k-en-es' },
+  'es-en': { local: './models/webtiny48k-es-en', remote: 'melser/es-en-translate-webtiny48k-es-en' },
+} as const
+const inputText = ref('Hello world. How are you?')
+const outputText = ref('')
+const beams = ref(2)
+const translating = ref(false)
+const translatorStatus = ref('Model not loaded yet')
+const translatorMeta = ref('')
+let worker: Worker | undefined
+let requestId = 0
+
+function ensureWorker() {
+  if (worker) return worker
+  worker = new Worker(new URL('./translator.worker.ts', import.meta.url), { type: 'module' })
+  worker.onmessage = (event) => {
+    const message = event.data
+    if (message.type === 'result') {
+      outputText.value = message.text
+      translating.value = false
+      translatorMeta.value = `${message.latency.toFixed(0)} ms · ${message.device} · ${message.dtype}`
+      translatorStatus.value = 'Ready'
+    } else if (message.type === 'error') {
+      translating.value = false
+      translatorStatus.value = `Error: ${message.error}`
+    } else if (message.type === 'progress') {
+      const percent = message.total ? ` ${Math.round((message.loaded / message.total) * 100)}%` : ''
+      translatorStatus.value = `${message.file || 'model'}${percent}`
+    } else if (message.type === 'status') {
+      translatorStatus.value = String(message.status).replaceAll('-', ' ')
+    }
+  }
+  return worker
+}
+
+async function resolveTranslatorModel() {
+  const spec = translatorModels[direction.value]
+  try {
+    const response = await fetch(`${spec.local}/config.json`, { method: 'HEAD' })
+    if (response.ok) return { modelPath: spec.local, sourcePrefix: '' }
+  } catch {
+    // Use the published model when no development copy is present.
+  }
+  return { modelPath: spec.remote, sourcePrefix: '' }
+}
+
+async function translateNow() {
+  if (!inputText.value.trim() || translating.value) return
+  translating.value = true
+  outputText.value = ''
+  translatorMeta.value = ''
+  translatorStatus.value = 'Loading model…'
+  const { modelPath, sourcePrefix } = await resolveTranslatorModel()
+  ensureWorker().postMessage({
+    id: ++requestId,
+    type: 'translate',
+    text: inputText.value,
+    modelPath,
+    sourcePrefix,
+    beams: beams.value,
+    maxNewTokens: 128,
+    preferWebGPU: new URLSearchParams(window.location.search).has('webgpu'),
+  })
+}
+
 const rows = computed(() => {
   const d = direction.value
   const m = metric.value
@@ -71,6 +137,28 @@ const notes = computed(() => {
         {{ direction === 'en-es' ? 'Spanish' : 'English' }}
       </button>
     </div>
+    <section class="translator" aria-label="Local translation demo">
+      <div class="translator-head">
+        <div>
+          <small>IN-BROWSER TRANSLATION</small>
+          <h2>Local demo</h2>
+        </div>
+        <div class="beam-picker" aria-label="Beam size">
+          <button :aria-pressed="beams === 1" @click="beams = 1">Fast</button>
+          <button :aria-pressed="beams === 2" @click="beams = 2">Quality</button>
+        </div>
+      </div>
+      <textarea v-model="inputText" rows="4" aria-label="Text to translate"
+        placeholder="Write text to translate"></textarea>
+      <div class="translate-actions">
+        <button class="primary" :disabled="translating || !inputText.trim()" @click="translateNow">
+          {{ translating ? 'Translating…' : 'Translate locally' }}
+        </button>
+        <span>{{ translatorStatus }}</span>
+      </div>
+      <output class="translation-output" aria-live="polite">{{ outputText || 'Translation will appear here.' }}</output>
+      <p class="latency">{{ translatorMeta }}</p>
+    </section>
     <section aria-label="Translation benchmarks">
       <div class="controls">
         <div class="switch">

@@ -20,9 +20,11 @@ Training, evaluation and deployment files for the Spanish-English translation st
 | Small v3 | [EN → ES](https://huggingface.co/melser/es-en-translate-small-en-es-v3) | [ES → EN](https://huggingface.co/melser/es-en-translate-small-es-en-v3) |
 | Base v3 | [EN → ES](https://huggingface.co/melser/es-en-translate-base-en-es-v3) | [ES → EN](https://huggingface.co/melser/es-en-translate-base-es-en-v3) |
 
-## Benchmark website
+## Benchmark website and local browser translation
 
 The Vue 3 and TypeScript app reads [benchmarks.json](artifacts/es-en-translate/benchmarks.json) at build time. Run `npm ci` and `npm run dev` in `web/`. To check the production build, run `npm run build`, `npx playwright install chromium` and `npm test`. GitHub Pages serves the contents of `web/dist/` from the `gh-pages` branch.
+
+The site also includes an in-browser translation demo using Transformers.js, ONNX Runtime Web and web-specific 48k-vocabulary directional exports. The default path is int8 WASM in a worker; cross-origin isolation is enabled through headers or the bundled service worker. See [docs/web-runtime.md](docs/web-runtime.md) for measurements, quality tradeoffs, conversion commands and the exact model layout that must be published separately.
 
 ## Training environment used
 
