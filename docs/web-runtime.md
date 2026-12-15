@@ -64,8 +64,8 @@ The demo expects these two repositories unless the constants in `web/src/App.vue
 ```bash
 hf repo create es-en-translate-webtiny48k-en-es --type model
 hf repo create es-en-translate-webtiny48k-es-en --type model
-hf upload melser/es-en-translate-webtiny48k-en-es release-web/webtiny48k-en-es .
-hf upload melser/es-en-translate-webtiny48k-es-en release-web/webtiny48k-es-en .
+hf upload melser/es-en-translate-webtiny48k-en-es release-web/webtiny48k-en-es-q8 .
+hf upload melser/es-en-translate-webtiny48k-es-en release-web/webtiny48k-es-en-q8 .
 ```
 
 Do not commit the ONNX artifacts to the website git repository; `web/public/models/` is for local development only and is gitignored.
