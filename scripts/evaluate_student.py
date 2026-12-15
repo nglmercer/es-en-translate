@@ -6,7 +6,7 @@ from pathlib import Path
 import sacrebleu
 import torch
 from datasets import load_dataset
-from transformers import MarianMTModel, PreTrainedTokenizerFast
+from transformers import AutoTokenizer, MarianMTModel, PreTrainedTokenizerFast
 
 
 def batched(items, size):
@@ -57,7 +57,10 @@ def main():
     args = parser.parse_args()
 
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    tokenizer = PreTrainedTokenizerFast.from_pretrained(args.tokenizer)
+    try:
+        tokenizer = PreTrainedTokenizerFast.from_pretrained(args.tokenizer)
+    except Exception:
+        tokenizer = AutoTokenizer.from_pretrained(args.tokenizer)
     model = MarianMTModel.from_pretrained(args.model).to(device)
     ds = load_dataset("json", data_files=args.test_file, split="train")
     rows = list(ds.select(range(min(args.max_samples, len(ds)))))
