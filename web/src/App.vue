@@ -16,9 +16,13 @@ const metric = ref<keyof typeof metrics>('bleu')
 const speed = computed(() => metric.value === 'cpu' || metric.value === 'gpu')
 const models = ['base', 'small', 'tiny'] as const
 
+function appAssetPath(path: string) {
+  return new URL(path, window.location.href).pathname
+}
+
 const translatorModels = {
-  'en-es': { local: './models/webtiny48k-en-es', remote: 'melser/es-en-translate-webtiny48k-en-es' },
-  'es-en': { local: './models/webtiny48k-es-en', remote: 'melser/es-en-translate-webtiny48k-es-en' },
+  'en-es': { local: appAssetPath('./models/webtiny48k-en-es'), remote: 'melser/es-en-translate-webtiny48k-en-es' },
+  'es-en': { local: appAssetPath('./models/webtiny48k-es-en'), remote: 'melser/es-en-translate-webtiny48k-es-en' },
 } as const
 const inputText = ref('Hello world. How are you?')
 const outputText = ref('')

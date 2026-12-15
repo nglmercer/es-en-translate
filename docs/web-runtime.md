@@ -36,6 +36,8 @@ tokenizer_config.json
 web-model.json
 onnx/encoder_model_quantized.onnx
 onnx/decoder_model_merged_quantized.onnx
+onnx/encoder_model_quantized.onnx.gz
+onnx/decoder_model_merged_quantized.onnx.gz
 ```
 
 Optional experimental WebGPU files can be added as `onnx/encoder_model_q4f16.onnx` and `onnx/decoder_model_merged_q4f16.onnx`, but they are not the default. In a 30-sentence beam-1 smoke test, q8 preserved quality while q4f16 degraded EN→ES quality noticeably:
@@ -57,6 +59,16 @@ Approximate download per direction when selected by dtype:
 
 The browser downloads only the files for the selected dtype, not both variants.
 
+## Lossless download compression
+
+LLM-based compressors such as Voyage AI `ilogs` are designed for predictable text/log streams, not quantized binary tensors. They also need a compressor model and arithmetic-decoding runtime that would be larger and slower than the savings for a ~108 MiB browser artifact. They are therefore not a practical way to distribute these ONNX weights.
+
+Lossless compression is still worthwhile because int8 weight tensors are not random noise. Gzip reduces the q8 payloads from 111.6 MB to 79.4 MB EN→ES and 80.4 MB ES→EN (about 1.4x). XZ is only a few percent smaller and cannot be decoded with browser `DecompressionStream`, so the web runtime uses gzip.
+
+`coi-sw.js` transparently rewrites whole-file `.onnx` requests to `.onnx.gz` when that file exists and decompresses them with the browser-native gzip `DecompressionStream`. Gzip is lossless, so the ONNX bytes are identical after decompression. It falls back to the uncompressed URL otherwise. It also shares the decompressed buffer for concurrent encoder/decoder session creation, avoiding duplicate downloads during first load. Range requests are not compressed because they cannot be mapped through a gzip stream.
+
+The default clean build writes both uncompressed and `.gz` files. The uncompressed files are a compatibility fallback; browsers with the service worker download only the gzip copies. A gzip-only artifact is sufficient for modern browsers and is the configuration validated end-to-end here; use `--gzip-only-artifacts` when fallback compatibility is not needed.
+
 ## Publishing
 
 The demo expects these two repositories unless the constants in `web/src/App.vue` are changed:
@@ -64,8 +76,8 @@ The demo expects these two repositories unless the constants in `web/src/App.vue
 ```bash
 hf repo create es-en-translate-webtiny48k-en-es --type model
 hf repo create es-en-translate-webtiny48k-es-en --type model
-hf upload melser/es-en-translate-webtiny48k-en-es release-web/webtiny48k-en-es-q8 .
-hf upload melser/es-en-translate-webtiny48k-es-en release-web/webtiny48k-es-en-q8 .
+hf upload melser/es-en-translate-webtiny48k-en-es webbuild/release/webtiny48k-en-es-q8 .
+hf upload melser/es-en-translate-webtiny48k-es-en webbuild/release/webtiny48k-es-en-q8 .
 ```
 
 Do not commit the ONNX artifacts to the website git repository; `web/public/models/` is for local development only and is gitignored.
@@ -81,7 +93,7 @@ Chrome on the session Xeon, short sentence `Hello world. How are you?`, beam 1, 
 | 48k q8, no isolation | ~237-260 ms |
 | 48k q8, cross-origin isolated | **~96-135 ms** |
 
-The first load in the local test was about 7-10 seconds through the Vite preview server because it includes model download, WASM compilation and session creation. In a separate static-server test with no headers, the service worker enabled isolation correctly and warm latency was 88-167 ms in both directions before stabilizing near 107 ms. Beam 2 measured 101-119 ms in the browser after warmup. In `benchmark-local.mjs` under Node on the same machine, five short EN→ES sentences averaged 68.8 ms at beam 1 and 68.2 ms at beam 2. Real first-load time depends on network and device; subsequent loads benefit from the browser cache. The warm numbers are interactive single-sentence latency, not server throughput.
+The first load in the local uncompressed test was about 7-10 seconds through the Vite preview server because it includes model download, WASM compilation and session creation. With gzip-only model files served by a plain static server, first load was 5.5-5.6 seconds per direction and warm latency was 83-125 ms. The static access log showed exactly one request for each `.onnx.gz` file even though session creation requests the model more than once. In the earlier uncompressed static-server test, the service worker enabled isolation correctly and warm latency was 88-167 ms before stabilizing near 107 ms. Beam 2 measured 101-119 ms in the browser after warmup. In `benchmark-local.mjs` under Node on the same machine, five short EN→ES sentences averaged 68.8 ms at beam 1 and 68.2 ms at beam 2. Real first-load time depends on network and device; subsequent loads benefit from the browser cache. The warm numbers are interactive single-sentence latency, not server throughput.
 
 ## Cross-origin isolation
 
@@ -94,24 +106,25 @@ Threaded WASM requires `crossOriginIsolated`. The app does two things:
 
 ## Reproduction
 
-Create a reduced-vocabulary directional student from an existing checkpoint:
+Create the exact conversion environment. CPU torch is sufficient because export and quantization do not need a GPU:
 
 ```bash
-python scripts/create_web_vocab_student.py \
-  --model <tiny-en-es-checkpoint> \
-  --tokenizer-json <converted-full-tokenizer.json> \
-  --output runs/webtiny-enes48k \
-  --vocab-size 48001
+python3.10 -m venv .venv-webconvert
+. .venv-webconvert/bin/activate
+pip install -r requirements-web-convert.txt
 ```
 
-Convert and quantize with the vendored Transformers.js helpers documented in `scripts/transformersjs/README.md`. Then assemble the publishable directory:
+Run the clean end-to-end build. The model arguments can be local checkpoint directories or the published Hugging Face repository ids; hub repositories are downloaded automatically:
 
 ```bash
-python scripts/package_web_model.py \
-  --export <transformersjs-export> \
-  --q8-dir <quantized-q8-dir> \
-  --output release-web/webtiny48k-en-es
+python scripts/build_web_models.py \
+  --en-es-model melser/es-en-translate-tiny-en-es-v3 \
+  --es-en-model melser/es-en-translate-tiny-es-en-v3 \
+  --work-dir webbuild \
+  --overwrite
 ```
+
+The script recreates the 48k students, exports the merged-decoder ONNX layout, quantizes q8, packages config/tokenizer files, writes deterministic `.onnx.gz` copies and creates `webbuild/release/build-manifest.json` with input hashes, output hashes, sizes and step timings. In the validation rebuild, the reduced 48k EN→ES student was bit-for-bit identical to the manually produced student; the final browser artifacts were then validated end-to-end.
 
 Useful local checks:
 
@@ -121,7 +134,7 @@ npm ci
 npm run build
 npm run preview -- --host 127.0.0.1 --port 4186
 node test-translate-local.mjs
-node benchmark-local.mjs public/models/webtiny48k-en-es q8 1 3
+node benchmark-local.mjs public/models/webtiny48k-en-es q8 2 3
 ```
 
 `test-translate-local.mjs` and `test-translate-webgpu.mjs` expect local model files under `web/public/models/`; those files are intentionally gitignored and should be published separately.

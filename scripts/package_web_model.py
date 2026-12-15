@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import argparse
+import gzip
 import hashlib
 import json
 import shutil
@@ -22,12 +23,22 @@ def sha256(path):
     return digest.hexdigest()
 
 
+def sha256_gzip(path):
+    digest = hashlib.sha256()
+    with gzip.open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--export", required=True, help="Transformers.js export directory with config/tokenizer files")
     parser.add_argument("--q8-dir", required=True)
     parser.add_argument("--q4-dir", default=None)
     parser.add_argument("--output", required=True)
+    parser.add_argument("--gzip", action="store_true", help="Also write deterministic gzip copies for browser-side decompression")
+    parser.add_argument("--gzip-only", action="store_true", help="Remove uncompressed ONNX files after verifying the gzip copies")
     args = parser.parse_args()
 
     export = Path(args.export)
@@ -63,10 +74,28 @@ def main():
             "bytes": target.stat().st_size,
             "sha256": sha256(target),
         }
+        if args.gzip:
+            compressed = target.with_name(target.name + ".gz")
+            with open(target, "rb") as source_file, gzip.GzipFile(compressed, "wb", compresslevel=9, mtime=0) as target_file:
+                shutil.copyfileobj(source_file, target_file, 1024 * 1024)
+            decompressed_sha256 = sha256_gzip(compressed)
+            metadata["files"][target_name + ".gz"] = {
+                "bytes": compressed.stat().st_size,
+                "sha256": sha256(compressed),
+                "decompressed_sha256": decompressed_sha256,
+                "lossless_verified": decompressed_sha256 == metadata["files"][target_name]["sha256"],
+            }
+            if not metadata["files"][target_name + ".gz"]["lossless_verified"]:
+                raise RuntimeError(f"gzip verification failed for {compressed}")
+            metadata["files"][target_name]["included"] = not args.gzip_only
+            metadata["files"][target_name + ".gz"]["included"] = True
+            if args.gzip_only:
+                target.unlink()
 
-    metadata["total_bytes"] = sum(x["bytes"] for x in metadata["files"].values())
+    metadata["total_bytes"] = sum(x["bytes"] for name, x in metadata["files"].items() if not name.endswith(".gz"))
+    metadata["gzip_total_bytes"] = sum(x["bytes"] for name, x in metadata["files"].items() if name.endswith(".gz"))
     (out / "web-model.json").write_text(json.dumps(metadata, indent=2), encoding="utf-8")
-    print(json.dumps({"output": str(out), "total_mb": round(metadata["total_bytes"] / 1e6, 1)}, indent=2))
+    print(json.dumps({"output": str(out), "total_mb": round(metadata["total_bytes"] / 1e6, 1), "gzip_mb": round(metadata["gzip_total_bytes"] / 1e6, 1)}, indent=2))
 
 
 if __name__ == "__main__":

@@ -197,7 +197,8 @@ def main():
     model_id = conv_args.model_id
     tokenizer_id = conv_args.tokenizer_id or model_id
 
-    output_model_folder = os.path.join(conv_args.output_parent_dir, model_id)
+    model_output_name = os.path.basename(os.path.abspath(model_id)) if os.path.isdir(model_id) else model_id
+    output_model_folder = os.path.join(conv_args.output_parent_dir, model_output_name)
 
     # Create output folder
     os.makedirs(output_model_folder, exist_ok=True)
