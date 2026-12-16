@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Train the QE-filtered social adaptation phase from a lengthmix checkpoint.
+# The validated base recipe was 300 steps at lr 5e-6 plus a 500-step continuation at lr 3e-6.
 # Example: bash scripts/train_social_adaptation.sh release65/hf/small-en-es en-es small enes
 set -euo pipefail
 
@@ -9,15 +10,16 @@ TIER=${3:?tiny small base}
 TAG=${4:?enes or esen}
 DATA=${DATA:-data/social_qe_loose_mix_${TAG}24k.jsonl}
 OUT=${OUT:-runs/socialqeloose-${TIER}-${TAG}}
-STEPS=${STEPS:-300}
 LR=${LR:-5e-6}
 
 BATCH=16
+DEFAULT_STEPS=300
 case "$TIER" in
   tiny) BATCH=24 ;;
   small) BATCH=16 ;;
-  base) BATCH=8 ;;
+  base) BATCH=6; DEFAULT_STEPS=800 ;;
 esac
+STEPS=${STEPS:-$DEFAULT_STEPS}
 MAXPAIRS=25000
 if [ "$DIRECTION" = "es-en" ]; then MAXPAIRS=24000; fi
 
