@@ -37,6 +37,18 @@ Se generaron traducciones sociales con Hy-MT3-1.8B usando beam n-best y monoling
 
 La mejora WMT frente a lengthmix fue consistente: tiny +0.53, small +0.29, base +0.45 BLEU. En small/tiny no hubo regresión útil en FLORES/OPUS; base perdió ~0.2 BLEU FLORES pero ganó más en WMT.
 
+### Velocidad de la familia v66
+
+CTranslate2 int8, beam 2, WMT300. Tesla T4 usa batch 96; Xeon CPU usa batch 32 e `intra_threads=4`.
+
+| Modelo | T4 EN→ES | T4 ES→EN | Xeon EN→ES | Xeon ES→EN |
+|---|---:|---:|---:|---:|
+| tiny | 106.56 | 113.84 | 17.76 | 18.96 |
+| small | 83.54 | 86.67 | 14.16 | 15.72 |
+| base | 61.63 | 61.58 | 7.71 | 7.65 |
+
+La selección de arquitectura importa más que otra poda: tiny ya ofrece el mejor punto eficiente práctico, small el mejor equilibrio y base la mejor calidad general/FLORES.
+
 ### Resultados negativos importantes
 
 - La adaptación social ES→EN no mejoró: lengthmix small ES→EN quedó en 37.62 WMT frente a 37.38-37.48 de las variantes sociales; social incluso bajó en ese dominio. Por tanto la familia final conserva los checkpoints lengthmix para ES→EN.
