@@ -33,9 +33,9 @@ Se generaron traducciones sociales con Hy-MT3-1.8B usando beam n-best y monoling
 |---|---:|---:|---:|
 | tiny socialqe | 34.19 | 36.21 | 23.57 |
 | small socialqe | 39.73 | 40.19 | 27.47 |
-| base socialqe | 38.24 | 39.65 | 28.55 |
+| base socialqe | 38.40 | 39.61 | 28.81 |
 
-La mejora WMT frente a lengthmix fue consistente: tiny +0.53, small +0.29, base +0.45 BLEU. En small/tiny no hubo regresión útil en FLORES/OPUS; base perdió ~0.2 BLEU FLORES pero ganó más en WMT.
+La mejora WMT frente a lengthmix fue consistente: tiny +0.53, small +0.29, base +0.45 BLEU. En small/tiny no hubo regresión útil en FLORES/OPUS; base usa 800 pasos totales tras validar la extensión; ya no pierde FLORES frente a lengthmix (28.81 vs 28.79).
 
 ### Velocidad de la familia v66
 
