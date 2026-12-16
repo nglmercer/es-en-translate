@@ -49,6 +49,18 @@ CTranslate2 int8, beam 2, WMT300. Tesla T4 usa batch 96; Xeon CPU usa batch 32 e
 
 La selección de arquitectura importa más que otra poda: tiny ya ofrece el mejor punto eficiente práctico, small el mejor equilibrio y base la mejor calidad general/FLORES.
 
+### Continuación v67: LengthMix escalado a 100k
+
+La siguiente mejora vino de escalar el método ya validado, no de repetir el mismo ciclo: 80k pares originales + 20k concatenados. ES→EN mejoró en toda la familia.
+
+| Modelo ES→EN | WMT antes | WMT v67 | OPUS v67 | FLORES v67 | Selección |
+|---|---:|---:|---:|---:|---|
+| tiny | 33.17 | 33.53 | 38.68 | 25.21 | 1000 pasos directos |
+| small | 37.62 | 38.08 | 41.72 | 27.77 | soup 50% original+continuación |
+| base | 37.75 | 38.48 | 43.36 | 31.20 | dos fases de 1000 pasos |
+
+La continuación forward EN→ES ya no mejoró de forma útil: small quedó igual y base ganó solo +0.10 WMT con una pequeña pérdida FLORES, así que se conserva la v66 en esa dirección. La destilación dirigida reverse con dominio/news quedó casi neutra y no se aceptó sola; el model soup simple fue más útil.
+
 ### Resultados negativos importantes
 
 - La adaptación social ES→EN no mejoró: lengthmix small ES→EN quedó en 37.62 WMT frente a 37.38-37.48 de las variantes sociales; social incluso bajó en ese dominio. Por tanto la familia final conserva los checkpoints lengthmix para ES→EN.

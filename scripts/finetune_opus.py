@@ -110,6 +110,7 @@ def main():
         save_strategy="steps",
         save_steps=args.save_steps,
         save_total_limit=2,
+        save_only_model=True,
         report_to=[],
         seed=args.seed,
         dataloader_num_workers=args.num_workers,
