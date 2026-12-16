@@ -14,14 +14,22 @@ def main():
     parser.add_argument("--decoder-layers", type=int, default=4)
     parser.add_argument("--encoder-layers", type=int, default=None)
     parser.add_argument("--no-preserve-final", action="store_true")
+    parser.add_argument("--decoder-layer-ids", default=None, help="comma-separated zero-based decoder layers to keep")
     args = parser.parse_args()
 
     model = MarianMTModel.from_pretrained(args.model)
     original_layers = len(model.model.decoder.layers)
+    keep_ids = None
     if args.decoder_layers > original_layers:
         raise ValueError("decoder-layers cannot exceed the source model")
     layers = list(model.model.decoder.layers)
-    if args.decoder_layers == original_layers:
+    if args.decoder_layer_ids:
+        keep_ids = [int(x) for x in args.decoder_layer_ids.split(",") if x.strip()]
+        if len(set(keep_ids)) != len(keep_ids) or min(keep_ids) < 0 or max(keep_ids) >= original_layers:
+            raise ValueError("decoder-layer-ids must be unique valid zero-based layer indices")
+        keep = [layers[x] for x in keep_ids]
+        args.decoder_layers = len(keep_ids)
+    elif args.decoder_layers == original_layers:
         keep = layers
     elif args.no_preserve_final:
         keep = layers[: args.decoder_layers]
@@ -55,6 +63,7 @@ def main():
         "source_model": args.model,
         "original_decoder_layers": original_layers,
         "decoder_layers": args.decoder_layers,
+        "decoder_layer_ids": keep_ids if args.decoder_layer_ids else None,
         "original_encoder_layers": original_encoder_layers,
         "encoder_layers": args.encoder_layers or original_encoder_layers,
         "parameters": sum(p.numel() for p in model.parameters()),

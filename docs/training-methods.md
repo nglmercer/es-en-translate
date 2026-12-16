@@ -10,6 +10,40 @@ El mayor cuello de botella actual no es repetir más pasos del mismo fine-tuning
 
 El experimento más importante ya fue validado localmente: una continuación de small EN→ES con datos multi-sentence/long-context mejoró WMT24++ de 37.23 a 39.44 BLEU con max_len 256, sin bajar OPUS ni FLORES. Esto no es una idea teórica; es la primera corrección que debería aplicarse a las demás direcciones/variantes.
 
+
+## Resultados de la implementación v66
+
+La investigación ya se convirtió en una familia entrenada y evaluada. Las cifras siguientes usan WMT24++ 959 con `max_len=256`, FLORES1012 y OPUS300.
+
+### LengthMix en toda la familia
+
+| Modelo | WMT EN→ES | WMT ES→EN | FLORES EN→ES | FLORES ES→EN |
+|---|---:|---:|---:|---:|
+| tiny lengthmix | 33.66 | 33.17 | 23.58 | 24.85 |
+| small lengthmix | 39.44 | 37.62 | 27.46 | 27.74 |
+| base lengthmix | 37.79 | 37.75 | 28.79 | 30.90 |
+
+La corrección de longitud se confirmó en las tres variantes y no se limitó al piloto original. Por eso lengthmix es la base de la familia v66.
+
+### Destilación social EN→ES
+
+Se generaron traducciones sociales con Hy-MT3-1.8B usando beam n-best y monolingual social text. Después se compararon tres filtros: sin filtrar, COMET-QE estricto y COMET-QE permisivo. La variante elegida fue COMET-QE permisivo porque conserva ejemplos informales válidos pero elimina degeneraciones obvias.
+
+| Modelo final EN→ES | WMT | OPUS | FLORES |
+|---|---:|---:|---:|
+| tiny socialqe | 34.19 | 36.21 | 23.57 |
+| small socialqe | 39.73 | 40.19 | 27.47 |
+| base socialqe | 38.24 | 39.65 | 28.55 |
+
+La mejora WMT frente a lengthmix fue consistente: tiny +0.53, small +0.29, base +0.45 BLEU. En small/tiny no hubo regresión útil en FLORES/OPUS; base perdió ~0.2 BLEU FLORES pero ganó más en WMT.
+
+### Resultados negativos importantes
+
+- La adaptación social ES→EN no mejoró: lengthmix small ES→EN quedó en 37.62 WMT frente a 37.38-37.48 de las variantes sociales; social incluso bajó en ese dominio. Por tanto la familia final conserva los checkpoints lengthmix para ES→EN.
+- La destilación general ES→EN con Hy-MT3 sobre frases OPUS cortas tampoco transfirió: 37.31 WMT frente a 37.62. Esto confirma que más distillation indiscriminada no es la solución.
+- Los datos paralelos TED/Books apenas movieron WMT EN→ES: 39.40 frente a 39.44 de lengthmix. El problema literary/social no se resuelve solo añadiendo dominio paralelo clásico.
+- Un decoder3 small destilado mejoró de 25.28 a 31.25 WMT tras 3000 pasos, pero sigue muy por debajo del tiny lengthmix decoder4 de 33.66 y del small completo de 39.44. No es una variante eficiente competitiva. La lección es no seguir podando capas naïvemente: el tiny decoder4 ya domina ese punto de diseño.
+
 ## Diagnóstico medido en la familia 64k
 
 ### Desbalance de longitud
