@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { ArrowUpRight, ArrowLeftRight, ChevronDown, Info } from '@lucide/vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { ArrowUpRight, ArrowLeftRight, ChevronDown, Check, Info } from '@lucide/vue'
 import data from '../../../../artifacts/es-en-translate/benchmarks.json'
 import { useI18n } from '../../locales/i18n'
 
@@ -11,11 +11,30 @@ function reverseBenchmarkDirection() {
 }
 const languageName = (code: 'en' | 'es') => t(code === 'en' ? 'english' : 'spanish')
 const datasets = {
-  flores1012: 'FLORES-200',
-  wmt24pp959: 'WMT24++',
-  opus300: 'OPUS',
-}
+  flores1012: { title: 'FLORES-200', count: 1012, context: 'datasetFlores' },
+  wmt24pp959: { title: 'WMT24++', count: 959, context: 'datasetWmt' },
+  opus300: { title: 'OPUS', count: 300, context: 'datasetOpus' },
+} as const
 const dataset = ref<keyof typeof datasets>('flores1012')
+const datasetMenu = ref<HTMLDetailsElement>()
+function closeDatasetMenu(restoreFocus = false) {
+  const menu = datasetMenu.value
+  if (!menu?.open) return
+  menu.open = false
+  if (restoreFocus) menu.querySelector('summary')?.focus()
+}
+function chooseDataset(event: MouseEvent, key: keyof typeof datasets) {
+  if (event.target instanceof HTMLInputElement) return
+  event.preventDefault()
+  dataset.value = key
+  closeDatasetMenu(true)
+}
+function dismissDataset(event: PointerEvent) {
+  if (event.target instanceof Node && datasetMenu.value?.contains(event.target)) return
+  closeDatasetMenu()
+}
+onMounted(() => document.addEventListener('pointerdown', dismissDataset))
+onBeforeUnmount(() => document.removeEventListener('pointerdown', dismissDataset))
 const metrics = { bleu: 'BLEU', 'chrf++': 'chrF++', cpu: 'CPU', gpu: 'GPU' }
 const metric = ref<keyof typeof metrics>('bleu')
 const speed = computed(() => metric.value === 'cpu' || metric.value === 'gpu')
@@ -78,16 +97,25 @@ const notes = computed(() => {
           <button v-for="(label, key) in metrics" :key="key" :aria-pressed="metric === key"
             @click="metric = key">{{ label }}</button>
         </div>
-        <label v-if="!speed" class="dataset-field">
-          <span>{{ t('datasetAria') }}</span>
-          <span class="dataset-choice">
-            <select v-model="dataset" :aria-label="t('datasetAria')">
-              <option v-for="(label, key) in datasets" :key="key" :value="key">{{ label }}</option>
-            </select>
-            <ChevronDown :size="14" aria-hidden="true"/>
-          </span>
-        </label>
-        <b v-else>OPUS</b>
+        <details v-if="!speed" ref="datasetMenu" class="dataset-menu"
+          @keydown.esc.stop.prevent="closeDatasetMenu(true)">
+          <summary :aria-label="t('datasetAria') + ': ' + datasets[dataset].title">
+            <span><small>{{ t('datasetAria') }}</small><strong>{{ datasets[dataset].title }}</strong></span>
+            <span class="dataset-count">{{ datasets[dataset].count }}</span><ChevronDown :size="16" aria-hidden="true"/>
+          </summary>
+          <fieldset class="dataset-options">
+            <legend class="visually-hidden">{{ t('datasetAria') }}</legend>
+            <label v-for="(entry, key, index) in datasets" :key="key"
+              @click="chooseDataset($event, key)">
+              <input v-model="dataset" class="visually-hidden" type="radio" name="benchmark-dataset" :value="key"
+                @keydown.enter.prevent="closeDatasetMenu(true)">
+              <span class="dataset-index">0{{ index + 1 }}</span>
+              <span class="dataset-option-copy"><strong>{{ entry.title }}</strong><small>{{ t(entry.context) }}</small></span>
+              <span class="dataset-count">{{ entry.count }}</span><Check :size="16" aria-hidden="true"/>
+            </label>
+          </fieldset>
+        </details>
+        <span v-else class="dataset-fixed"><small>{{ t('datasetAria') }}</small><strong>OPUS</strong><span class="dataset-count">300</span></span>
       </div>
       <p class="unit">{{ speed ? t('sentencesPerSecond') : metrics[metric] + ' ' + t('score') }} · {{ t('higherBetter') }}</p>
       <div class="chart" aria-live="polite">

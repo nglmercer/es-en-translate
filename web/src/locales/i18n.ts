@@ -7,6 +7,11 @@ const messages = {
   en: {
     landingKicker: 'THE BILINGUAL EDITION',
     navTranslate: 'Translate',
+    openNote: 'Unfold',
+    closeNote: 'Fold',
+    datasetFlores: 'Multilingual devtest',
+    datasetWmt: 'Mexican Spanish & English',
+    datasetOpus: 'Held-out OPUS sample',
     swapTo: 'Switch to {from} → {to}',
     modelFileProgress: 'Current model file download',
     interfaceLanguage: 'Interface language',
@@ -78,6 +83,11 @@ const messages = {
   es: {
     landingKicker: 'LA EDICIÓN BILINGÜE',
     navTranslate: 'Traducir',
+    openNote: 'Desplegar',
+    closeNote: 'Plegar',
+    datasetFlores: 'Prueba multilingüe',
+    datasetWmt: 'Español de México e inglés',
+    datasetOpus: 'Muestra de prueba OPUS',
     swapTo: 'Cambiar a {from} → {to}',
     modelFileProgress: 'Descarga del archivo actual del modelo',
     interfaceLanguage: 'Idioma de la interfaz',

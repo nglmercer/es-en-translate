@@ -6,6 +6,7 @@ import timeline from './timeline.json'
 
 const { locale, t } = useI18n()
 const scene = ref<HTMLElement>()
+const expanded = ref(false)
 const frame = ref(timeline.length - 1)
 const phases = computed(() => timeline[frame.value])
 const visual = computed(() => ({
@@ -18,7 +19,7 @@ let visible = false
 
 function update() {
   raf = 0
-  if (!scene.value || media?.matches || !visible) return
+  if (!expanded.value || !scene.value || media?.matches || !visible) return
   const { top, height } = scene.value.getBoundingClientRect()
   const viewport = window.innerHeight
   const progress = (viewport - top - Math.min(80, viewport * .12)) / (Math.min(height, viewport * .55) + viewport * .23)
@@ -51,8 +52,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <details id="motion" class="motion-section">
-    <summary class="fold-note"><span><span class="eyebrow">{{ t('motionKicker') }}</span><span class="fold-title">{{ t('motionTitle') }}</span></span><ChevronDown :size="18" aria-hidden="true"/></summary>
+  <section id="motion" class="motion-section" :class="{ 'is-expanded': expanded }">
+    <button type="button" class="fold-note" :aria-expanded="expanded" aria-controls="motion-sheet" @click="expanded = !expanded; schedule()">
+      <span><span class="eyebrow">{{ t('motionKicker') }}</span><span class="fold-title">{{ t('motionTitle') }}</span></span>
+      <span class="fold-control"><span>{{ t(expanded ? 'closeNote' : 'openNote') }}</span><ChevronDown :size="18" aria-hidden="true"/></span>
+    </button>
+    <div id="motion-sheet" class="motion-sheet" :inert="!expanded" :aria-hidden="!expanded">
+      <div class="motion-mask">
     <div ref="scene" class="motion-content">
       <div class="motion-stage" :style="visual">
         <div class="motion-lane source-lane">
@@ -67,5 +73,7 @@ onBeforeUnmount(() => {
       </div>
       <p class="motion-caption">{{ t('motionCaption') }}</p>
     </div>
-  </details>
+      </div>
+    </div>
+  </section>
 </template>

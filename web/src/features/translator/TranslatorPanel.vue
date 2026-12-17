@@ -234,7 +234,7 @@ async function translateNow() {
     </div>
     <div class="book-notes">
       <details ref="modeDisclosure" class="translation-options" @keydown="closeModes">
-        <summary><span>{{ t('translationOptions') }}</span><span class="option-current">{{ t(beams === 1 ? 'fast' : 'quality') }}</span><ChevronDown :size="15" aria-hidden="true"/></summary>
+        <summary><span><small>{{ t('translationOptions') }}</small><strong>{{ t(beams === 1 ? 'fast' : 'quality') }}</strong></span><ChevronDown :size="16" aria-hidden="true"/></summary>
         <fieldset class="mode-picker">
           <legend class="visually-hidden">{{ t('beamAria') }}</legend>
           <label>

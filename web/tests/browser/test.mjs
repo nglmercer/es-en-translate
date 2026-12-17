@@ -21,7 +21,11 @@ try {
         const speed = ['CPU','GPU'].includes(metric)
         assert.equal(await page.locator('.bar').count(),metric==='BLEU' ? 5 : speed ? 3 : 4)
         for (const dataset of speed ? ['opus300'] : ['flores1012','wmt24pp959','opus300']) {
-          if (!speed) await page.selectOption('select[aria-label="Dataset"]',dataset)
+          if (!speed) {
+            await page.locator('.dataset-menu summary').click()
+            await page.locator('.dataset-options label').filter({has: page.locator('input[value="' + dataset + '"]')}).click()
+            assert.ok(await page.locator('input[name="benchmark-dataset"][value="' + dataset + '"]').isChecked())
+          }
           const scores = (await page.locator('.score').allTextContents()).map(Number)
           assert.ok(scores.every((n,i) => n>0 && (!i || scores[i-1]>=n)))
           assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
@@ -45,6 +49,15 @@ try {
   if (process.env.SCREENSHOT_DIR) await esPage.screenshot({path:process.env.SCREENSHOT_DIR+'/es.png',fullPage:true})
   await esPage.close()
   console.log('es passed')
+  const keys = await browser.newPage()
+  await keys.goto(server.resolvedUrls.local[0] + '?lang=en')
+  const datasetButton = keys.locator('.dataset-menu summary')
+  await datasetButton.press('Enter')
+  await keys.getByRole('radio',{name:/FLORES-200/}).press('ArrowDown')
+  assert.ok(await keys.getByRole('radio',{name:/WMT24/}).isChecked())
+  await keys.getByRole('radio',{name:/WMT24/}).press('Escape')
+  assert.ok(await datasetButton.evaluate(el => document.activeElement === el))
+  await keys.close()
 
   const motion = await browser.newPage({viewport:{width:1280,height:800},colorScheme:'dark'})
   const landingRequests = []
@@ -54,9 +67,14 @@ try {
   await motion.getByRole('button',{name:'Use light mode'}).click()
   await motion.reload()
   assert.equal(await motion.locator('html').getAttribute('data-theme'),'light')
-  assert.equal(await motion.locator('#motion').evaluate(el => el.open), false)
-  await motion.locator('#motion summary').click()
-  assert.equal(await motion.locator('#motion').evaluate(el => el.open), true)
+  const fold = motion.locator('#motion .fold-note')
+  assert.equal(await fold.getAttribute('aria-expanded'), 'false')
+  assert.equal(await motion.locator('#motion-sheet').evaluate(el => el.inert), true)
+  await fold.click()
+  assert.equal(await fold.getAttribute('aria-expanded'), 'true')
+  assert.ok(await motion.locator('#motion-sheet').evaluate(el => getComputedStyle(el).transitionProperty.includes('grid-template-rows')))
+  await motion.locator('#motion-sheet').evaluate(el => Promise.all(el.getAnimations().map(animation => animation.finished)))
+  assert.ok(await motion.locator('#motion-sheet').evaluate(el => el.getBoundingClientRect().height > 100))
   await motion.evaluate(() => {
     const y = document.querySelector('.motion-content').getBoundingClientRect().top
     window.scrollTo(0, y - innerHeight * .70)
