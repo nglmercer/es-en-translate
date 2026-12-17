@@ -152,3 +152,8 @@ See [web-v2.md](web-v2.md) for the frequency-vocabulary v2 pipeline. The browser
 - `?model=v2d4`: 32k frequency vocabulary, full 4 decoder layers; quality-preserving compression baseline.
 
 The default without a query parameter remains the validated 48k production artifact.
+
+## Mixed-language input
+The direction-specific web checkpoints can repeat or lose content when the text switches languages. Detecting the dominant source language does not validate the translation. The [mixed-input fixture](../web/tests/fixtures/mixed-language-quality.jsonl) records a real failure from Margen with a manually written reference; keep this case out of training.
+
+Before retraining, establish a held-out baseline by direction: same-language spans preserved, no repeated loops, every sentence represented, and no regression on clean parallel text. Compare a sentence-level skip/translate pipeline for clearly monolingual spans against a targeted fine-tune on separate code-switched examples with full target sentences. Report intra-sentence switches separately; a sentence-level router cannot repair them. Re-export and test the quantized browser checkpoints before switching the default.

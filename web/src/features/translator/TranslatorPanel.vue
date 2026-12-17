@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFitTextarea } from './useFitTextarea'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ArrowLeftRight, ArrowDown, ArrowUpRight, ChevronDown, Copy, LockKeyhole } from '@lucide/vue'
 import { useI18n, type Locale } from '../../locales/i18n'
@@ -36,6 +37,7 @@ const samples = {
 }
 const inputText = ref('')
 const sourceInput = ref<HTMLTextAreaElement>()
+useFitTextarea(sourceInput, inputText)
 const modeDisclosure = ref<HTMLDetailsElement>()
 const downloadPercent = ref<number | null>(null)
 const maxLength = 480

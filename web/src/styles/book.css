@@ -258,3 +258,27 @@ textarea::placeholder { opacity: 1; }
   .book-notes .model-note { grid-column: 1 / -1; grid-row: 2; padding: 0; }
   .book-notes > a { grid-column: 2; grid-row: 1; white-space: normal; max-width: 22vw; }
 }
+
+/* Fit the actual rendered lines; cap tall text on both sides of the spread. */
+#translator { --text-limit-height: clamp(220px, 46svh, 420px); }
+.page-body :is(textarea, .translation-output) {
+  max-height: var(--text-limit-height);
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+.page-body textarea { display: block; resize: none; }
+@supports (field-sizing: content) {
+  .page-body textarea { field-sizing: content; }
+}
+@media (max-width: 680px) {
+  #translator { --text-limit-height: clamp(154px, 35svh, 300px); }
+}
+
+/* A picker overlays the page; only the editorial note changes layout. */
+.book-notes .mode-picker {
+  position: absolute;
+  inset: calc(100% + 4px) auto auto 0;
+  margin: 0;
+  z-index: 4;
+  width: min(265px, calc(100vw - 48px));
+}
