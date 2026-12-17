@@ -16,7 +16,7 @@ See [browser runtime notes](../docs/web-runtime.md) for model variants and local
 
 ## Margen
 
-The page borrows the layout of a bilingual book: a parallel-text opening, a margin note, an editable spread, and a model index. The sample is illustrative, and the top navigation and skip link go straight to the live editor without downloading model files. Both themes keep the same reading order. Reduced-motion users see the full example without animated proof marks.
+The page borrows the layout of a bilingual book: an editable parallel-text spread as the opening, a fold-out margin note, and a model index appendix. The first spread shows an illustrative pair without filling the input. The optional mode selector separates settings from translation direction and interface language. No model files are requested until submission. Both themes keep the same reading order. Reduced-motion users see the full example without animated proof marks.
 
 ## Scroll animation
 

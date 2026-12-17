@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { ArrowRight } from '@lucide/vue'
+import { ArrowRight, ChevronDown } from '@lucide/vue'
 import { useI18n } from '../../locales/i18n'
 import timeline from './timeline.json'
 
@@ -51,22 +51,21 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section id="motion" ref="scene" class="motion-section" aria-labelledby="motion-title">
-    <div class="motion-heading">
-      <div><p class="eyebrow">01 / {{ t('motionKicker') }}</p><h2 id="motion-title">{{ t('motionTitle') }}</h2></div>
-      <p>{{ t('motionDetail') }}</p>
-    </div>
-    <div class="motion-stage" :style="visual">
-      <div class="motion-lane source-lane">
-        <div class="lane-meta"><span>01</span><span>{{ t('motionSource') }}</span></div>
-        <blockquote :lang="locale === 'en' ? 'en' : 'es'">{{ t('motionInput') }}</blockquote>
+  <details id="motion" class="motion-section">
+    <summary class="fold-note"><span><span class="eyebrow">{{ t('motionKicker') }}</span><span class="fold-title">{{ t('motionTitle') }}</span></span><ChevronDown :size="18" aria-hidden="true"/></summary>
+    <div ref="scene" class="motion-content">
+      <div class="motion-stage" :style="visual">
+        <div class="motion-lane source-lane">
+          <div class="lane-meta"><span>01</span><span>{{ t('motionSource') }}</span></div>
+          <blockquote :lang="locale === 'en' ? 'en' : 'es'">{{ t('motionInput') }}</blockquote>
+        </div>
+        <div class="motion-transfer" aria-hidden="true"><span></span><ArrowRight :size="17"/></div>
+        <div class="motion-lane target-lane">
+          <div class="lane-meta"><span>02</span><span>{{ t('motionTarget') }}</span></div>
+          <blockquote :lang="locale === 'en' ? 'es' : 'en'">{{ t('motionOutput') }}</blockquote>
+        </div>
       </div>
-      <div class="motion-transfer" aria-hidden="true"><span></span><ArrowRight :size="17"/></div>
-      <div class="motion-lane target-lane">
-        <div class="lane-meta"><span>02</span><span>{{ t('motionTarget') }}</span></div>
-        <blockquote :lang="locale === 'en' ? 'es' : 'en'">{{ t('motionOutput') }}</blockquote>
-      </div>
+      <p class="motion-caption">{{ t('motionCaption') }}</p>
     </div>
-    <p class="motion-caption">{{ t('motionCaption') }}</p>
-  </section>
+  </details>
 </template>

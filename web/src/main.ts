@@ -3,6 +3,7 @@ import '@fontsource-variable/manrope'
 import './styles/base.css'
 import './styles/theme.css'
 import './styles/landing.css'
+import './styles/book.css'
 import App from './App.vue'
 
 if ('serviceWorker' in navigator) {

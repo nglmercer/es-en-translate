@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { ArrowUpRight, ArrowLeftRight, Info } from '@lucide/vue'
+import { ArrowUpRight, ArrowLeftRight, ChevronDown, Info } from '@lucide/vue'
 import data from '../../../../artifacts/es-en-translate/benchmarks.json'
 import { useI18n } from '../../locales/i18n'
 
@@ -78,9 +78,15 @@ const notes = computed(() => {
           <button v-for="(label, key) in metrics" :key="key" :aria-pressed="metric === key"
             @click="metric = key">{{ label }}</button>
         </div>
-        <select v-if="!speed" v-model="dataset" :aria-label="t('datasetAria')">
-          <option v-for="(label, key) in datasets" :key="key" :value="key">{{ label }}</option>
-        </select>
+        <label v-if="!speed" class="dataset-field">
+          <span>{{ t('datasetAria') }}</span>
+          <span class="dataset-choice">
+            <select v-model="dataset" :aria-label="t('datasetAria')">
+              <option v-for="(label, key) in datasets" :key="key" :value="key">{{ label }}</option>
+            </select>
+            <ChevronDown :size="14" aria-hidden="true"/>
+          </span>
+        </label>
         <b v-else>OPUS</b>
       </div>
       <p class="unit">{{ speed ? t('sentencesPerSecond') : metrics[metric] + ' ' + t('score') }} · {{ t('higherBetter') }}</p>

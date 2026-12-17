@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { ArrowLeftRight, ArrowDown, Copy } from '@lucide/vue'
+import { ArrowLeftRight, ArrowDown, ArrowUpRight, ChevronDown, Copy, LockKeyhole } from '@lucide/vue'
 import { useI18n, type Locale } from '../../locales/i18n'
 
 const { locale, t } = useI18n()
@@ -31,10 +31,11 @@ const translatorModels = {
   },
 } as const
 const samples = {
-  'en-es': 'The best ideas often start with a simple question.',
-  'es-en': 'Las mejores ideas suelen empezar con una pregunta sencilla.',
+  'en-es': 'What if it works?',
+  'es-en': '¿Y si funciona?',
 }
 const inputText = ref('')
+const sourceInput = ref<HTMLTextAreaElement>()
 const maxLength = 480
 const outputText = ref('')
 const beams = ref(2)
@@ -48,6 +49,8 @@ const translatorMeta = ref('')
 const copyStatus = ref('')
 const sourceLocale = computed(() => direction.value === 'en-es' ? 'en' : 'es')
 const targetLocale = computed(() => direction.value === 'en-es' ? 'es' : 'en')
+const showingSample = computed(() => !inputText.value && status.value === 'idle')
+const sampleTranslation = computed(() => samples[direction.value === 'en-es' ? 'es-en' : 'en-es'])
 const languageName = (code: Locale) => t(code === 'en' ? 'english' : 'spanish')
 let worker: Worker | undefined
 let requestId = 0
@@ -71,6 +74,10 @@ watch([inputText, direction, beams], invalidate, { flush: 'sync' })
 watch(locale, () => { copyStatus.value = '' })
 onBeforeUnmount(() => { controller?.abort(); worker?.terminate() })
 
+function tryExample() {
+  inputText.value = samples[direction.value]
+  sourceInput.value?.focus({ preventScroll: true })
+}
 function reverseDirection() {
   const result = outputText.value
   direction.value = direction.value === 'en-es' ? 'es-en' : 'en-es'
@@ -155,53 +162,73 @@ async function translateNow() {
 </script>
 
 <template>
-    <section id="translator" class="translator" :aria-label="t('demoAria')">
-      <div class="hero">
-        <p class="eyebrow">02 / {{ t('demoKicker') }}</p>
-        <h2>{{ t('playgroundTitle') }}</h2>
-      </div>
-      <div class="workspace">
-        <div class="editor">
-          <div class="pane">
-            <div class="pane-head">
-              <label for="source-text">{{ languageName(sourceLocale) }}</label>
-              <button class="subtle" type="button" @click="inputText = samples[direction]">{{ t('example') }}</button>
-            </div>
-            <textarea id="source-text" v-model="inputText" rows="5" :maxlength="maxLength"
-              :lang="sourceLocale" :aria-label="t('inputAria')" :placeholder="t('inputPlaceholder')"
+  <section id="translator" class="translator" aria-labelledby="book-title">
+    <div class="book-intro">
+      <p class="eyebrow"><span class="edition-dot" aria-hidden="true"></span>{{ t('landingKicker') }}</p>
+      <h1 id="book-title">{{ t('heroTitle') }}</h1>
+      <p class="lede"><LockKeyhole :size="15" aria-hidden="true"/> {{ t('landingDetail') }}</p>
+    </div>
+    <div class="workspace">
+      <div class="editor">
+        <div class="pane">
+          <div class="pane-head">
+            <label for="source-text"><span aria-hidden="true">01</span> {{ languageName(sourceLocale) }}</label>
+            <button class="subtle" type="button" @click="tryExample">{{ t('example') }} <ArrowUpRight :size="13" aria-hidden="true"/></button>
+          </div>
+          <div class="page-body">
+            <span class="page-note" id="source-note">{{ inputText ? t('sourceText') : t('samplePrompt') }}</span>
+            <textarea id="source-text" ref="sourceInput" v-model="inputText" rows="3" :maxlength="maxLength"
+              :lang="sourceLocale" :aria-label="t('inputAria')" aria-describedby="source-note"
+              :placeholder="samples[direction]" spellcheck="true"
               @keydown.ctrl.enter.prevent="translateNow" @keydown.meta.enter.prevent="translateNow"></textarea>
-            <div class="pane-foot">
-              <button class="subtle" type="button" :disabled="!inputText" @click="inputText = ''">{{ t('clear') }}</button>
-              <span>{{ inputText.length }} / {{ maxLength }}</span>
-            </div>
           </div>
-          <button class="direction swap" type="button" :aria-label="t('reverseDirection')" :title="t('reverseDirection')" @click="reverseDirection"><ArrowLeftRight :size="19"/></button>
-          <div class="pane result-pane">
-            <div class="pane-head">
-              <span>{{ languageName(targetLocale) }}</span>
-              <button class="subtle" type="button" :disabled="!outputText" @click="copyTranslation"><Copy :size="14"/> {{ t('copy') }}</button>
-            </div>
-            <div class="translation-output" :class="{ placeholder: !outputText }" :lang="outputText ? targetLocale : locale" aria-live="polite">{{ outputText || t('outputPlaceholder') }}</div>
-            <div class="pane-foot"><span aria-live="polite">{{ copyStatus === 'copied' ? t('copied') : copyStatus === 'copyError' ? t('copyError') : '' }}</span><span v-if="translatorMeta" class="latency">{{ translatorMeta }}</span></div>
+          <div class="pane-foot">
+            <button class="subtle" type="button" :disabled="!inputText" @click="inputText = ''">{{ t('clear') }}</button>
+            <span>{{ inputText.length }} / {{ maxLength }}</span>
           </div>
-        </div>
-        <div class="translate-actions">
-          <div class="execution">
-            <button class="primary" :disabled="translating || !inputText.trim()" @click="translateNow">
-              {{ translating ? t('translating') : t('translate') }}
-            </button>
-            <button v-if="translating" class="subtle" @click="invalidate">{{ t('cancel') }}</button>
+          <div class="translate-actions">
+            <div class="execution">
+              <button class="primary" :disabled="translating || !inputText.trim()" @click="translateNow">
+                {{ translating ? t('translating') : t('translate') }} <ArrowUpRight :size="15" aria-hidden="true"/>
+              </button>
+              <button v-if="translating" class="subtle" type="button" @click="invalidate">{{ t('cancel') }}</button>
+            </div>
             <span class="status" :class="{ error: status === 'error' }" role="status">{{ status === 'idle' || status === 'ready' ? '' : translatorStatus }}</span>
           </div>
-          <div class="switch beam-picker" role="group" :aria-label="t('beamAria')">
-            <button :aria-pressed="beams === 1" @click="beams = 1">{{ t('fast') }}</button>
-            <button :aria-pressed="beams === 2" @click="beams = 2">{{ t('quality') }}</button>
+        </div>
+        <button class="direction swap" type="button" :aria-label="t('reverseDirection')"
+          :title="t('reverseDirection')" @click="reverseDirection"><ArrowLeftRight :size="17" aria-hidden="true"/></button>
+        <div class="pane result-pane">
+          <div class="pane-head">
+            <span class="result-lang"><span aria-hidden="true">02</span> {{ languageName(targetLocale) }}</span>
+            <button class="subtle" type="button" :disabled="!outputText" @click="copyTranslation"><Copy :size="14" aria-hidden="true"/> {{ t('copy') }}</button>
           </div>
+          <div class="page-body">
+            <span class="page-note">{{ t(showingSample ? 'sampleResult' : 'resultText') }}</span>
+            <div class="translation-output" :class="{ placeholder: !outputText, 'sample-result': showingSample }"
+              :lang="outputText || showingSample ? targetLocale : locale" aria-live="polite">{{ outputText || (showingSample ? sampleTranslation : t('outputPlaceholder')) }}</div>
+          </div>
+          <div class="pane-foot"><span aria-live="polite">{{ copyStatus === 'copied' ? t('copied') : copyStatus === 'copyError' ? t('copyError') : '' }}</span><span v-if="translatorMeta" class="latency">{{ translatorMeta }}</span></div>
         </div>
       </div>
-      <div class="demo-footer">
-        <span>{{ t('modelDownload', { version: modelVersion === 'v67' ? 'Small v67' : modelVersion }) }}</span>
-        <a href="#benchmarks">{{ t('viewBenchmarks') }} <ArrowDown :size="15"/></a>
-      </div>
-    </section>
+    </div>
+    <div class="book-notes">
+      <details class="translation-options">
+        <summary><span>{{ t('translationOptions') }}</span><span class="option-current">{{ t(beams === 1 ? 'fast' : 'quality') }}</span><ChevronDown :size="15" aria-hidden="true"/></summary>
+        <fieldset class="mode-picker">
+          <legend class="visually-hidden">{{ t('beamAria') }}</legend>
+          <label>
+            <input v-model="beams" type="radio" name="translation-mode" :value="1">
+            <span><strong>{{ t('fast') }}</strong><small>{{ t('fastHint') }}</small></span>
+          </label>
+          <label>
+            <input v-model="beams" type="radio" name="translation-mode" :value="2">
+            <span><strong>{{ t('quality') }}</strong><small>{{ t('qualityHint') }}</small></span>
+          </label>
+        </fieldset>
+      </details>
+      <span class="model-note">{{ t('modelDownload', { version: modelVersion === 'v67' ? 'Small v67' : modelVersion }) }}</span>
+      <a href="#benchmarks">{{ t('viewBenchmarks') }} <ArrowDown :size="15"/></a>
+    </div>
+  </section>
 </template>

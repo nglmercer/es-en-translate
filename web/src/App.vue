@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { onBeforeUnmount } from 'vue'
 import { ArrowUpRight, CodeXml, Moon, Sun } from '@lucide/vue'
-import { useI18n, type Locale } from './locales/i18n'
+import { useI18n, supportedLocales } from './locales/i18n'
 import TranslatorPanel from './features/translator/TranslatorPanel.vue'
 import BenchmarkPanel from './features/benchmarks/BenchmarkPanel.vue'
-import LandingHero from './features/landing/LandingHero.vue'
 import ScrollScene from './features/landing/ScrollScene.vue'
 import { useTheme } from './styles/useTheme'
 import { focusTranslator } from './features/translator/focusTranslator'
@@ -19,18 +18,24 @@ const github = 'https://github.com/nglmercer/es-en-translate'
   <a class="skip-link" href="#translator" @click="focusTranslator">{{ t('skipLink') }}</a>
   <header class="topbar">
     <nav class="wrap" :aria-label="t('navAria')">
-      <a class="brand" href="#home">
+      <a class="brand" href="#translator">
         <span class="brand-mark" aria-hidden="true">[<i></i>]</span>
         <span>Margen</span>
       </a>
       <div class="nav-actions">
         <a class="nav-lab" href="#translator" @click="focusTranslator">{{ t('navTranslate') }}</a>
         <a class="nav-bench" href="#benchmarks">{{ t('benchmarksNav') }}</a>
-        <select :value="locale" :aria-label="t('languageAria')"
-          @change="setLocale(($event.target as HTMLSelectElement).value as Locale)">
-          <option value="en">EN</option>
-          <option value="es">ES</option>
-        </select>
+        <fieldset class="locale-picker">
+          <legend class="visually-hidden">{{ t('interfaceLanguage') }}</legend>
+          <label v-for="code in supportedLocales" :key="code">
+            <input class="visually-hidden" type="radio" name="interface-language" :value="code"
+              :checked="locale === code" @change="setLocale(code)">
+            <span :lang="code">
+              <span class="visually-hidden">{{ code === 'en' ? 'English' : 'Español' }}</span>
+              <span aria-hidden="true">{{ code.toUpperCase() }}</span>
+            </span>
+          </label>
+        </fieldset>
         <button class="theme-toggle" type="button" :aria-label="t(theme === 'dark' ? 'lightMode' : 'darkMode')" :title="t(theme === 'dark' ? 'lightMode' : 'darkMode')" @click="toggleTheme">
           <Sun v-if="theme === 'dark'" :size="17"/><Moon v-else :size="17"/>
         </button>
@@ -39,13 +44,14 @@ const github = 'https://github.com/nglmercer/es-en-translate'
     </nav>
   </header>
   <main class="wrap">
-    <LandingHero />
-    <ScrollScene />
     <TranslatorPanel />
-    <BenchmarkPanel />
-    <footer>
-      <span>{{ t('footerChoose') }}</span>
-      <a :href="github + '/blob/main/artifacts/es-en-translate/benchmarks.json'">{{ t('sourceData') }} <ArrowUpRight :size="14"/></a>
-    </footer>
+    <ScrollScene />
+    <div class="appendix">
+      <BenchmarkPanel />
+      <footer>
+        <span>{{ t('footerChoose') }}</span>
+        <a :href="github + '/blob/main/artifacts/es-en-translate/benchmarks.json'">{{ t('sourceData') }} <ArrowUpRight :size="14"/></a>
+      </footer>
+    </div>
   </main>
 </template>
