@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { sourceLanguageHint } from './sourceLanguage'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ArrowLeftRight, ArrowDown, ArrowUpRight, ChevronDown, Copy, LockKeyhole } from '@lucide/vue'
 import { useI18n, type Locale } from '../../locales/i18n'
@@ -55,7 +54,8 @@ const targetLocale = computed(() => direction.value === 'en-es' ? 'es' : 'en')
 const showingSample = computed(() => !inputText.value && status.value === 'idle')
 const sampleTranslation = computed(() => samples[direction.value === 'en-es' ? 'es-en' : 'en-es'])
 const languageName = (code: Locale) => t(code === 'en' ? 'english' : 'spanish')
-const detectedSource = computed(() => sourceLanguageHint(inputText.value))
+const detectedSource = ref<Locale>()
+let detectionTicket = 0
 const wrongDirection = computed(() => Boolean(detectedSource.value && detectedSource.value !== sourceLocale.value))
 const nextDirection = computed(() => t('swapTo', {from: languageName(targetLocale.value), to: languageName(sourceLocale.value)}))
 let worker: Worker | undefined
@@ -64,6 +64,8 @@ let controller: AbortController | undefined
 
 function invalidate() {
   requestId++
+  detectionTicket++
+  detectedSource.value = undefined
   controller?.abort()
   if (translating.value) {
     worker?.terminate()
@@ -100,7 +102,20 @@ function useDetectedDirection() {
   const detected = detectedSource.value
   if (!detected) return
   direction.value = detected === 'en' ? 'en-es' : 'es-en'
-  sourceInput.value?.focus({ preventScroll: true })
+  void translateNow(true)
+}
+async function checkThenTranslate() {
+  const input = inputText.value.trim()
+  if (!input || input.length > maxLength || translating.value) return
+  const ticket = ++detectionTicket
+  let hint: Locale | undefined
+  try { hint = (await import('./sourceLanguage')).sourceLanguageHint(input) } catch { /* Translation remains available. */ }
+  if (ticket !== detectionTicket) return
+  if (hint && hint !== sourceLocale.value) {
+    detectedSource.value = hint
+    return
+  }
+  await translateNow(true)
 }
 function reverseDirection() {
   const result = outputText.value
@@ -161,9 +176,10 @@ async function resolveTranslatorModel(selected: typeof direction.value, signal: 
   return spec.remote
 }
 
-async function translateNow() {
+async function translateNow(clearHint = false) {
   const input = inputText.value.trim()
   if (!input || input.length > maxLength || translating.value) return
+  if (clearHint) detectedSource.value = undefined
   const id = ++requestId
   const selected = direction.value
   const beamSize = beams.value
@@ -208,19 +224,20 @@ async function translateNow() {
             <textarea id="source-text" ref="sourceInput" v-model="inputText" rows="3" :maxlength="maxLength"
               :lang="sourceLocale" :aria-label="t('inputAria')" aria-describedby="source-note source-count"
               :placeholder="samples[direction]" spellcheck="true" enterkeyhint="enter"
-              @keydown.ctrl.enter.prevent="translateNow" @keydown.meta.enter.prevent="translateNow"></textarea>
+              @keydown.ctrl.enter.prevent="checkThenTranslate" @keydown.meta.enter.prevent="checkThenTranslate"></textarea>
           </div>
           <div class="pane-foot">
             <button class="subtle" type="button" :disabled="!inputText" @click="clearSource">{{ t('clear') }}</button>
             <span id="source-count" :class="{ 'at-limit': inputText.length === maxLength }">{{ inputText.length }} / {{ maxLength }}</span>
           </div>
           <div v-if="wrongDirection" class="source-warning">
-            <span>{{ t('directionHint', { language: languageName(detectedSource!) }) }}</span>
+            <span role="status">{{ t('directionHint', { language: languageName(detectedSource!) }) }}</span>
             <button class="subtle" type="button" @click="useDetectedDirection">{{ nextDirection }}</button>
+            <button class="subtle" type="button" @click="translateNow(true)">{{ t('translateAnyway') }}</button>
           </div>
           <div class="translate-actions">
             <div class="execution">
-              <button class="primary" :disabled="translating || !inputText.trim()" @click="translateNow">
+              <button class="primary" :disabled="translating || !inputText.trim()" @click="checkThenTranslate">
                 {{ translating ? t('translating') : t('translate') }} <ArrowUpRight :size="15" aria-hidden="true"/>
               </button>
               <button v-if="translating" class="subtle" type="button" @click="invalidate">{{ t('cancel') }}</button>

@@ -23,3 +23,5 @@ The page borrows the layout of a bilingual book: an editable parallel-text sprea
 The landing uses original markup and a small scroll timeline generated using [Cinetic Studio](https://github.com/Leonxlnx/cinetic), MIT, revision `ba59853731b5c1a8053fcdc979120f62921ce040`. Its `motion.sweep` sets the timing of the source, transfer and result phases. The site only ships the generated keyframes; the Cinetic code, media and Python are not browser dependencies.
 
 To regenerate: install NumPy into a Python virtual environment, check out the above revision into a separate directory, then run `python scripts/motion/build-timeline.py /path/to/cinetic` from `web/`.
+
+Language checks use `franc-min` locally, loaded on the first Translate action. The check can abstain or suggest a direction, but never changes it without the user. The statistical detector does not send text anywhere and is separate from the Small v67 translation worker.

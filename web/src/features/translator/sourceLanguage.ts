@@ -1,16 +1,25 @@
-// A deliberately conservative hint, not a language classifier. Require several
-// distinct signals and abstain on short, ambiguous or mixed text.
-const markers = {
-  es: new Set('las los una unas unos para pero porque cuando donde como ahora esto esta estas estos hay podemos quiero tienes como veo nuevas capturas comparo resto corregir solo cambiar colores que del con por'.split(' ')),
-  en: new Set('the these those this that with from what when where have would could should into about because and but you your want their there can how not are can see new compare change only'.split(' ')),
+import { francAll } from 'franc-min'
+
+/** Scores are relative distances, not calibrated confidence probabilities. */
+function likelyLanguage(text: string, gap: number): string | undefined {
+  const [first, second] = francAll(text, { minLength: 12 })
+  if (!first || first[0] === 'und') return
+  if (second && first[1] - second[1] < gap) return
+  return first[0]
 }
 
 export function sourceLanguageHint(text: string): 'es' | 'en' | undefined {
-  const words = text.toLowerCase().match(/\p{L}+/gu) ?? []
-  if (words.length < 5) return
-  const unique = [...new Set(words)]
-  const es = unique.filter(word => markers.es.has(word)).length
-  const en = unique.filter(word => markers.en.has(word)).length
-  if (es >= 4 && en <= 1) return 'es'
-  if (en >= 4 && es <= 1) return 'en'
+  const normalized = text.normalize('NFC')
+    .replace(/(?:https?:\/\/|www\.)\S+/giu, ' ')
+    .replace(/\S+@\S+\.\S+/gu, ' ')
+    .slice(0, 480)
+  if ((normalized.match(/\p{L}/gu) ?? []).length < 12) return
+  const language = likelyLanguage(normalized, 0.06)
+  if (language !== 'spa' && language !== 'eng') return
+  // Abstain when a sentence makes a different supported language plausible.
+  for (const part of normalized.split(/[.!?…\n]+/u)) {
+    const local = likelyLanguage(part.trim(), 0.025)
+    if ((local === 'spa' || local === 'eng') && local !== language) return
+  }
+  return language === 'spa' ? 'es' : 'en'
 }
