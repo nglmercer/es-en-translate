@@ -7,7 +7,8 @@ Training, evaluation and deployment files for the Spanish-English translation st
 - `scripts/`: data preparation, tokenizer training, fine-tuning, pruning, evaluation, CTranslate2 export and inference scripts.
 - `data/` is reserved for local training and evaluation datasets. The datasets are excluded from this repository. Review the licenses of the original OPUS, News Commentary, FLORES and WMT data before redistribution.
 - `tokenizer/`: shared byte-level BPE tokenizer training artifacts used by the experimental tiny scratch model.
-- `reports/es-en-analysis-v3.html`: interactive quality/speed report.
+- `reports/es-en-analysis-v3.html`: interactive quality/speed report. `reports/es-en-v67-results.html`: v67 family results report.
+- `release/`: v67 release notes and full metrics (`metrics.json`).
 - `artifacts/es-en-translate/`: lightweight inference wrapper, requirements, licenses, benchmark JSON and evaluation summaries. Model weight directories are intentionally not included here; they are packaged separately.
 
 ## Models on Hugging Face
@@ -16,6 +17,9 @@ Training, evaluation and deployment files for the Spanish-English translation st
 
 | Model | English → Spanish | Spanish → English |
 | --- | --- | --- |
+| Tiny v67 | [EN → ES](https://huggingface.co/melser/es-en-translate-tiny-en-es-v67) | [ES → EN](https://huggingface.co/melser/es-en-translate-tiny-es-en-v67) |
+| Small v67 | [EN → ES](https://huggingface.co/melser/es-en-translate-small-en-es-v67) | [ES → EN](https://huggingface.co/melser/es-en-translate-small-en-es-v67) |
+| Base v67 | [EN → ES](https://huggingface.co/melser/es-en-translate-base-en-es-v67) | [ES → EN](https://huggingface.co/melser/es-en-translate-base-es-en-v67) |
 | Tiny v3 | [EN → ES](https://huggingface.co/melser/es-en-translate-tiny-en-es-v3) | [ES → EN](https://huggingface.co/melser/es-en-translate-tiny-es-en-v3) |
 | Small v3 | [EN → ES](https://huggingface.co/melser/es-en-translate-small-en-es-v3) | [ES → EN](https://huggingface.co/melser/es-en-translate-small-es-en-v3) |
 | Base v3 | [EN → ES](https://huggingface.co/melser/es-en-translate-base-en-es-v3) | [ES → EN](https://huggingface.co/melser/es-en-translate-base-es-en-v3) |
@@ -45,9 +49,9 @@ From the project root, download just the English to Spanish Base INT8 export:
 
 ```bash
 pip install -r artifacts/es-en-translate/requirements.txt huggingface_hub
-hf download melser/es-en-translate-base-en-es-v3 --include "ctranslate2/base-en-es-int8/*" --local-dir es-en-translate-base-v3
+hf download melser/es-en-translate-base-en-es-v67 --include "ctranslate2/base-en-es-int8/*" --local-dir es-en-translate-base-v67
 python artifacts/es-en-translate/translate.py \
-  --model es-en-translate-base-v3/ctranslate2/base-en-es-int8 \
+  --model es-en-translate-base-v67/ctranslate2/base-en-es-int8 \
   --text "Hello world. How are you?"
 ```
 
