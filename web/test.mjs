@@ -22,7 +22,7 @@ try {
         assert.equal(await page.locator('.bar').count(),metric==='BLEU' ? 5 : speed ? 3 : 4)
         for (const dataset of speed ? ['opus300'] : ['flores1012','wmt24pp959','opus300']) {
           if (!speed) await page.selectOption('select[aria-label="Dataset"]',dataset)
-          const scores = (await page.locator('.bar').allTextContents()).map(Number)
+          const scores = (await page.locator('.score').allTextContents()).map(Number)
           assert.ok(scores.every((n,i) => n>0 && (!i || scores[i-1]>=n)))
           assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
           for (const size of ['tiny','small','base']) {
@@ -31,7 +31,7 @@ try {
           }
         }
       }
-      await page.click('.direction')
+      await page.getByRole('button',{name:'Reverse benchmark direction'}).click()
     }
     await page.close()
     console.log(width,'passed')
@@ -39,12 +39,61 @@ try {
   const esPage = await browser.newPage()
   await esPage.goto((process.env.SITE_URL || server.resolvedUrls.local[0]) + '?lang=es')
   await esPage.waitForSelector('h1')
-  assert.equal(await esPage.locator('h1').textContent(), 'Comparación de modelos')
+  assert.equal(await esPage.locator('h1').textContent(), 'Traduce entre español e inglés.')
   assert.ok(await esPage.getByRole('button', { name: 'Traducir localmente' }).isVisible())
   assert.equal(await esPage.evaluate(() => document.documentElement.lang), 'es')
   if (process.env.SCREENSHOT_DIR) await esPage.screenshot({path:process.env.SCREENSHOT_DIR+'/es.png',fullPage:true})
   await esPage.close()
   console.log('es passed')
+
+  // Test worker handling independently of network, model size and inference speed.
+  const context = await browser.newContext({permissions:['clipboard-read','clipboard-write']})
+  const app = await context.newPage()
+  await app.addInitScript(() => {
+    window.translationRequests = []
+    window.Worker = class {
+      postMessage(request) {
+        window.translationRequests.push(request)
+        setTimeout(() => {
+          if (request.text === 'Fail this') this.onerror()
+          else this.onmessage({ data: {type:'result',id:request.id,text:'Una pregunta sencilla.',latency:75,device:'wasm',dtype:'q8'} })
+        }, 350)
+      }
+      terminate() {} // Intentionally allow a late message.
+    }
+  })
+  await app.goto(server.resolvedUrls.local[0] + '?lang=en&model=constructor')
+  await app.getByRole('button', { name:'Try an example' }).click()
+  await app.locator('textarea').press('Control+Enter')
+  await app.waitForFunction(() => window.translationRequests.length === 1)
+  await app.getByRole('button', { name:'Reverse translation direction',exact:true }).click()
+  assert.equal(await app.locator('textarea').getAttribute('lang'),'es')
+  await app.getByRole('button', { name:'Try an example' }).click()
+  await app.getByRole('button', { name:'Translate locally' }).click()
+  await app.getByRole('button', { name:'Copy',exact:true }).waitFor()
+  await app.waitForFunction(() => document.querySelector('.latency')?.textContent?.includes('75 ms'))
+  assert.equal(await app.locator('.translation-output').getAttribute('lang'),'en')
+  assert.deepEqual(await app.evaluate(() => window.translationRequests.map(r => r.modelPath)),[
+    'melser/es-en-translate-web-small-v67-en-es',
+    'melser/es-en-translate-web-small-v67-es-en',
+  ])
+  await app.getByRole('button',{ name:'Copy',exact:true }).click()
+  assert.equal(await app.evaluate(() => navigator.clipboard.readText()),'Una pregunta sencilla.')
+  await app.getByRole('button',{ name:'Reverse translation direction',exact:true }).click()
+  assert.equal(await app.locator('textarea').inputValue(),'Una pregunta sencilla.')
+  await app.locator('textarea').fill('Cancel this')
+  await app.getByRole('button',{ name:'Translate locally' }).click()
+  await app.waitForFunction(() => window.translationRequests.length === 3)
+  await app.getByRole('button',{ name:'Cancel',exact:true }).click()
+  await app.locator('textarea').fill('Fail this')
+  await app.getByRole('button',{ name:'Translate locally' }).click()
+  await app.getByRole('status').getByText('Translation failed.',{exact:false}).waitFor()
+  assert.equal(await app.locator('.translation-output').textContent(),'Translation will appear here.')
+  await app.getByLabel('Language',{exact:true}).selectOption('es')
+  await app.reload()
+  assert.equal(await app.locator('html').getAttribute('lang'),'es')
+  await context.close()
+  console.log('worker lifecycle, cancellation, clipboard, persisted locale passed')
 } finally {
   await browser?.close()
   server.httpServer.close()

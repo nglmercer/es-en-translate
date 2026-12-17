@@ -74,7 +74,7 @@ The default clean build writes both uncompressed and `.gz` files. The uncompress
 
 ## Publishing
 
-The demo expects these two repositories unless the constants in `web/src/App.vue` are changed:
+The demo defaults to Small v67 ([EN → ES](https://huggingface.co/melser/es-en-translate-web-small-v67-en-es), [ES → EN](https://huggingface.co/melser/es-en-translate-web-small-v67-es-en)). The original 48k exports below are selected with `?model=v1`:
 
 ```bash
 hf repo create es-en-translate-webtiny48k-en-es --type model
@@ -83,7 +83,7 @@ hf upload melser/es-en-translate-webtiny48k-en-es webbuild/release/webtiny48k-en
 hf upload melser/es-en-translate-webtiny48k-es-en webbuild/release/webtiny48k-es-en-q8 .
 ```
 
-Do not commit the ONNX artifacts to the website git repository; `web/public/models/` is for local development only and is gitignored.
+Do not commit the ONNX artifacts to the website git repository. `web/public/models/` is gitignored. The Vite dev server probes local files automatically; opt in with `?local-model` on a production preview. The public site loads the published files directly.
 
 ## Measured latency
 
@@ -140,7 +140,7 @@ node test-translate-local.mjs
 node benchmark-local.mjs public/models/webtiny48k-en-es q8 2 3
 ```
 
-`test-translate-local.mjs` and `test-translate-webgpu.mjs` expect local model files under `web/public/models/`; those files are intentionally gitignored and should be published separately.
+`npm test` exercises the production UI at desktop and mobile widths and checks worker cancellation, stale responses, clipboard, and locale persistence using a simulated worker. For real inference, run the browser smoke scripts against the built site. Pass `SITE_URL` with `?model=v1&local-model` to test a local 48k export rather than the published default.
 
 
 ## Web v2 export-first models

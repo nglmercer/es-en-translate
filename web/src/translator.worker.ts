@@ -75,6 +75,7 @@ function loadTranslator(modelPath: string, preferWebGPU: boolean) {
 async function handle(request: TranslateRequest) {
   const started = performance.now()
   const { translator, device, dtype } = await loadTranslator(request.modelPath, request.preferWebGPU)
+  post({ type: 'translating', id: request.id })
   const input = request.sourcePrefix ? `${request.sourcePrefix} ${request.text}` : request.text
   const output = await translator(input, {
     num_beams: request.beams,

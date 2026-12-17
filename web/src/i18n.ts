@@ -5,6 +5,23 @@ export const supportedLocales: Locale[] = ['en', 'es']
 
 const messages = {
   en: {
+    heroTitle: 'Translate between English and Spanish.',
+    heroDetail: 'Your text stays in your browser. No account needed.',
+    privacyLabel: 'LOCAL TRANSLATION',
+    benchmarksNav: 'Benchmarks',
+    viewBenchmarks: 'Explore benchmarks',
+    skipLink: 'Skip to translator',
+    navAria: 'Main navigation',
+    example: 'Try an example',
+    clear: 'Clear',
+    copy: 'Copy',
+    copied: 'Copied',
+    copyError: 'Could not copy. You can select the text instead.',
+    cancel: 'Cancel',
+    friendlyError: 'Translation failed. Check your connection and try again.',
+    modelDownload: 'Model: {version}. The first translation downloads model files.',
+    benchmarkDirection: 'Reverse benchmark direction',
+    metricAria: 'Benchmark metric',
     pageTitle: 'ES ↔ EN Translate · Model benchmarks',
     benchmarksKicker: 'TRANSLATION BENCHMARKS',
     title: 'Model comparison',
@@ -44,6 +61,23 @@ const messages = {
     languageAria: 'Language',
   },
   es: {
+    heroTitle: 'Traduce entre español e inglés.',
+    heroDetail: 'Tu texto se queda en el navegador. No necesitas una cuenta.',
+    privacyLabel: 'TRADUCCIÓN LOCAL',
+    benchmarksNav: 'Benchmarks',
+    viewBenchmarks: 'Explorar benchmarks',
+    skipLink: 'Ir al traductor',
+    navAria: 'Navegación principal',
+    example: 'Probar ejemplo',
+    clear: 'Borrar',
+    copy: 'Copiar',
+    copied: 'Copiado',
+    copyError: 'No se pudo copiar. Puedes seleccionar el texto.',
+    cancel: 'Cancelar',
+    friendlyError: 'No se pudo traducir. Revisa la conexión y vuelve a intentarlo.',
+    modelDownload: 'Modelo: {version}. La primera traducción descarga los archivos del modelo.',
+    benchmarkDirection: 'Invertir dirección de los benchmarks',
+    metricAria: 'Métrica de comparación',
     pageTitle: 'ES ↔ EN Translate · Benchmarks de modelos',
     benchmarksKicker: 'BENCHMARKS DE TRADUCCIÓN',
     title: 'Comparación de modelos',
@@ -115,6 +149,9 @@ function setLocale(loc: Locale) {
   locale.value = loc
   try { window.localStorage.setItem(storageKey, loc) } catch { /* storage unavailable */ }
   applyLocale(loc)
+  const url = new URL(window.location.href)
+  url.searchParams.set('lang', loc)
+  try { window.history.replaceState(window.history.state, '', url) } catch { /* Navigation unavailable. */ }
 }
 
 function t(key: MessageKey, params?: Params): string {
