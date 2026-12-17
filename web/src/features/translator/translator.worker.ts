@@ -29,7 +29,7 @@ function post(message: Record<string, unknown>) {
   self.postMessage(message)
 }
 
-async function createTranslator(modelPath: string, preferWebGPU: boolean): Promise<TranslatorInstance> {
+async function createTranslator(modelPath: string, preferWebGPU: boolean, id: number): Promise<TranslatorInstance> {
   // Hub ids (owner/repo) must load from the remote host: with local models
   // allowed, the library first probes /models/<owner>/<repo> and a dev-server
   // SPA fallback can answer that probe with HTML instead of a 404.
@@ -49,7 +49,11 @@ async function createTranslator(modelPath: string, preferWebGPU: boolean): Promi
       const translator = await pipeline('translation', modelPath, {
         device: attempt.device,
         dtype: attempt.dtype,
-        progress_callback: (progress: Record<string, unknown>) => post({ type: 'progress', ...progress }),
+        progress_callback: (progress: Record<string, unknown>) => {
+          if (progress.status === 'progress' && typeof progress.progress === 'number' && /\.onnx($|\.)/.test(String(progress.file))) {
+            post({ type: 'progress', id, percent: progress.progress })
+          }
+        },
       } as Record<string, unknown>)
       return { translator, ...attempt }
     } catch (error) {
@@ -61,11 +65,11 @@ async function createTranslator(modelPath: string, preferWebGPU: boolean): Promi
   throw lastError
 }
 
-function loadTranslator(modelPath: string, preferWebGPU: boolean) {
+function loadTranslator(modelPath: string, preferWebGPU: boolean, id: number) {
   const key = `${modelPath}|${preferWebGPU ? 'webgpu' : 'wasm'}`
   let instance = translators.get(key)
   if (!instance) {
-    instance = createTranslator(modelPath, preferWebGPU)
+    instance = createTranslator(modelPath, preferWebGPU, id)
     translators.set(key, instance)
     instance.catch(() => translators.delete(key))
   }
@@ -74,7 +78,7 @@ function loadTranslator(modelPath: string, preferWebGPU: boolean) {
 
 async function handle(request: TranslateRequest) {
   const started = performance.now()
-  const { translator, device, dtype } = await loadTranslator(request.modelPath, request.preferWebGPU)
+  const { translator, device, dtype } = await loadTranslator(request.modelPath, request.preferWebGPU, request.id)
   post({ type: 'translating', id: request.id })
   const input = request.sourcePrefix ? `${request.sourcePrefix} ${request.text}` : request.text
   const output = await translator(input, {

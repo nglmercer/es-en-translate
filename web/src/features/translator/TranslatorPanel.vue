@@ -36,6 +36,8 @@ const samples = {
 }
 const inputText = ref('')
 const sourceInput = ref<HTMLTextAreaElement>()
+const modeDisclosure = ref<HTMLDetailsElement>()
+const downloadPercent = ref<number | null>(null)
 const maxLength = 480
 const outputText = ref('')
 const beams = ref(2)
@@ -52,6 +54,7 @@ const targetLocale = computed(() => direction.value === 'en-es' ? 'es' : 'en')
 const showingSample = computed(() => !inputText.value && status.value === 'idle')
 const sampleTranslation = computed(() => samples[direction.value === 'en-es' ? 'es-en' : 'en-es'])
 const languageName = (code: Locale) => t(code === 'en' ? 'english' : 'spanish')
+const nextDirection = computed(() => t('swapTo', {from: languageName(targetLocale.value), to: languageName(sourceLocale.value)}))
 let worker: Worker | undefined
 let requestId = 0
 let controller: AbortController | undefined
@@ -68,6 +71,7 @@ function invalidate() {
   translatorMeta.value = ''
   copyStatus.value = ''
   status.value = 'idle'
+  downloadPercent.value = null
 }
 
 watch([inputText, direction, beams], invalidate, { flush: 'sync' })
@@ -77,6 +81,17 @@ onBeforeUnmount(() => { controller?.abort(); worker?.terminate() })
 function tryExample() {
   inputText.value = samples[direction.value]
   sourceInput.value?.focus({ preventScroll: true })
+  sourceInput.value?.select()
+}
+function clearSource() {
+  inputText.value = ''
+  sourceInput.value?.focus({ preventScroll: true })
+}
+function closeModes(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || !modeDisclosure.value?.open) return
+  event.preventDefault()
+  modeDisclosure.value.open = false
+  modeDisclosure.value.querySelector('summary')?.focus()
 }
 function reverseDirection() {
   const result = outputText.value
@@ -115,7 +130,10 @@ function ensureWorker() {
       status.value = 'ready'
     } else if (message.type === 'error') {
       fail()
+    } else if (message.type === 'progress' && status.value === 'loading') {
+      if (Number.isFinite(message.percent)) downloadPercent.value = Math.max(0, Math.min(100, Math.floor(message.percent)))
     } else if (message.type === 'translating') {
+      downloadPercent.value = null
       status.value = 'running'
     }
   }
@@ -145,6 +163,7 @@ async function translateNow() {
   outputText.value = ''
   translatorMeta.value = ''
   copyStatus.value = ''
+  downloadPercent.value = null
   status.value = 'loading'
   try {
     const modelPath = await resolveTranslatorModel(selected, signal)
@@ -175,16 +194,16 @@ async function translateNow() {
             <label for="source-text"><span aria-hidden="true">01</span> {{ languageName(sourceLocale) }}</label>
             <button class="subtle" type="button" @click="tryExample">{{ t('example') }} <ArrowUpRight :size="13" aria-hidden="true"/></button>
           </div>
-          <div class="page-body">
+          <div class="page-body" :class="{ 'long-copy': inputText.length > 100 }">
             <span class="page-note" id="source-note">{{ inputText ? t('sourceText') : t('samplePrompt') }}</span>
             <textarea id="source-text" ref="sourceInput" v-model="inputText" rows="3" :maxlength="maxLength"
-              :lang="sourceLocale" :aria-label="t('inputAria')" aria-describedby="source-note"
-              :placeholder="samples[direction]" spellcheck="true"
+              :lang="sourceLocale" :aria-label="t('inputAria')" aria-describedby="source-note source-count"
+              :placeholder="samples[direction]" spellcheck="true" enterkeyhint="enter"
               @keydown.ctrl.enter.prevent="translateNow" @keydown.meta.enter.prevent="translateNow"></textarea>
           </div>
           <div class="pane-foot">
-            <button class="subtle" type="button" :disabled="!inputText" @click="inputText = ''">{{ t('clear') }}</button>
-            <span>{{ inputText.length }} / {{ maxLength }}</span>
+            <button class="subtle" type="button" :disabled="!inputText" @click="clearSource">{{ t('clear') }}</button>
+            <span id="source-count" :class="{ 'at-limit': inputText.length === maxLength }">{{ inputText.length }} / {{ maxLength }}</span>
           </div>
           <div class="translate-actions">
             <div class="execution">
@@ -193,17 +212,18 @@ async function translateNow() {
               </button>
               <button v-if="translating" class="subtle" type="button" @click="invalidate">{{ t('cancel') }}</button>
             </div>
+            <progress v-if="status === 'loading' && downloadPercent !== null" :value="downloadPercent" max="100" :aria-label="t('modelFileProgress')"/>
             <span class="status" :class="{ error: status === 'error' }" role="status">{{ status === 'idle' || status === 'ready' ? '' : translatorStatus }}</span>
           </div>
         </div>
         <button class="direction swap" type="button" :aria-label="t('reverseDirection')"
-          :title="t('reverseDirection')" @click="reverseDirection"><ArrowLeftRight :size="17" aria-hidden="true"/></button>
+          :title="nextDirection" @click="reverseDirection"><ArrowLeftRight :size="17" aria-hidden="true"/></button>
         <div class="pane result-pane">
           <div class="pane-head">
             <span class="result-lang"><span aria-hidden="true">02</span> {{ languageName(targetLocale) }}</span>
             <button class="subtle" type="button" :disabled="!outputText" @click="copyTranslation"><Copy :size="14" aria-hidden="true"/> {{ t('copy') }}</button>
           </div>
-          <div class="page-body">
+          <div class="page-body" :class="{ 'long-copy': outputText.length > 100 }">
             <span class="page-note">{{ t(showingSample ? 'sampleResult' : 'resultText') }}</span>
             <div class="translation-output" :class="{ placeholder: !outputText, 'sample-result': showingSample }"
               :lang="outputText || showingSample ? targetLocale : locale" aria-live="polite">{{ outputText || (showingSample ? sampleTranslation : t('outputPlaceholder')) }}</div>
@@ -213,7 +233,7 @@ async function translateNow() {
       </div>
     </div>
     <div class="book-notes">
-      <details class="translation-options">
+      <details ref="modeDisclosure" class="translation-options" @keydown="closeModes">
         <summary><span>{{ t('translationOptions') }}</span><span class="option-current">{{ t(beams === 1 ? 'fast' : 'quality') }}</span><ChevronDown :size="15" aria-hidden="true"/></summary>
         <fieldset class="mode-picker">
           <legend class="visually-hidden">{{ t('beamAria') }}</legend>

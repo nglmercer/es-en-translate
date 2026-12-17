@@ -1,5 +1,5 @@
 import { createApp } from 'vue'
-import '@fontsource-variable/manrope'
+import './styles/fonts.css'
 import './styles/base.css'
 import './styles/theme.css'
 import './styles/landing.css'

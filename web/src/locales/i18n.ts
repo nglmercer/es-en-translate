@@ -7,6 +7,8 @@ const messages = {
   en: {
     landingKicker: 'THE BILINGUAL EDITION',
     navTranslate: 'Translate',
+    swapTo: 'Switch to {from} → {to}',
+    modelFileProgress: 'Current model file download',
     interfaceLanguage: 'Interface language',
     sourceText: 'Original text',
     resultText: 'Translation',
@@ -76,6 +78,8 @@ const messages = {
   es: {
     landingKicker: 'LA EDICIÓN BILINGÜE',
     navTranslate: 'Traducir',
+    swapTo: 'Cambiar a {from} → {to}',
+    modelFileProgress: 'Descarga del archivo actual del modelo',
     interfaceLanguage: 'Idioma de la interfaz',
     sourceText: 'Texto original',
     resultText: 'Traducción',

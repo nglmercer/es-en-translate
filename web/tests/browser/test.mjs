@@ -99,6 +99,19 @@ try {
   await narrow.waitForFunction(() => document.activeElement?.id === 'source-text')
   await narrow.keyboard.type('What if it works?')
   assert.equal(await narrow.locator('#source-text').inputValue(), 'What if it works?')
+  await narrow.locator('#source-text').fill('a'.repeat(480))
+  assert.ok(await narrow.locator('#source-count').evaluate(el => el.classList.contains('at-limit')))
+  await narrow.getByRole('button', {name:'Clear',exact:true}).click()
+  assert.equal(await narrow.locator('#source-text').inputValue(), '')
+  assert.equal(await narrow.evaluate(() => document.activeElement?.id), 'source-text')
+  const summary = narrow.locator('.translation-options summary')
+  await summary.press('Enter')
+  await narrow.getByRole('radio', {name:/Quality/}).press('ArrowUp')
+  assert.ok(await narrow.getByRole('radio', {name:/Fast/}).isChecked())
+  await narrow.getByRole('radio', {name:/Fast/}).press('Escape')
+  assert.equal(await narrow.locator('.translation-options').evaluate(el => el.open),false)
+  assert.ok(await summary.evaluate(el => document.activeElement === el))
+
   assert.equal(new URL(narrow.url()).hash, '#translator')
   assert.ok(await narrow.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
   assert.equal(await narrow.locator('.target-lane blockquote').evaluate(el => getComputedStyle(el, '::after').transform), 'none')
@@ -114,6 +127,7 @@ try {
     window.Worker = class {
       postMessage(request) {
         window.translationRequests.push(request)
+        setTimeout(() => this.onmessage({data:{type:'progress',id:request.id,percent:28}}),90)
         setTimeout(() => {
           if (request.text === 'Fail this') this.onerror()
           else this.onmessage({ data: {type:'result',id:request.id,text:'Una pregunta sencilla.',latency:75,device:'wasm',dtype:'q8'} })
@@ -126,6 +140,7 @@ try {
   await app.getByRole('button', { name:'Try an example' }).click()
   await app.locator('textarea').press('Control+Enter')
   await app.waitForFunction(() => window.translationRequests.length === 1)
+  await app.getByRole('progressbar',{name:'Current model file download'}).waitFor()
   await app.getByRole('button', { name:'Reverse translation direction',exact:true }).click()
   assert.equal(await app.locator('textarea').getAttribute('lang'),'es')
   await app.getByRole('button', { name:'Try an example' }).click()

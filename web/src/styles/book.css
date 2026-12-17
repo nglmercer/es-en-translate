@@ -159,3 +159,23 @@ textarea::placeholder { opacity: 1; }
 .dataset-choice { position: relative; color: var(--ink); }
 .dataset-choice select { appearance: none; padding-right: 27px; }
 .dataset-choice svg { position: absolute; top: 50%; right: 8px; transform: translateY(-50%); pointer-events: none; color: var(--accent); }
+
+/* Editorial controls share a focus treatment but stay native. */
+.pane:has(textarea:focus) .pane-head { border-color: var(--accent); }
+.page-body textarea { caret-color: var(--accent); border-radius: 1px; resize: vertical; }
+.page-body textarea:focus-visible { outline-offset: 3px; }
+.page-body textarea::selection { color: var(--accent); background: var(--pale); }
+.page-body.long-copy :is(textarea, .translation-output) {
+  font-size: clamp(19px, 2.6vw, 34px);
+  line-height: 1.35;
+  letter-spacing: -.025em;
+}
+#source-count { font-variant-numeric: tabular-nums; }
+#source-count.at-limit { color: var(--accent); font-weight: 800; }
+.mode-picker label:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+.translate-actions progress { width: min(100%, 200px); height: 5px; accent-color: var(--accent); }
+.swap:not(:disabled):hover { background: var(--pale); }
+:root { scrollbar-gutter: stable; }
+@media (max-width: 680px) {
+  .translation-options summary, .dataset-choice select { min-height: 44px; }
+}
