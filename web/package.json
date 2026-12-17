@@ -6,8 +6,8 @@
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node test.mjs",
-    "bench:local": "node benchmark-local.mjs"
+    "test": "node tests/browser/test.mjs",
+    "bench:local": "node scripts/benchmarks/benchmark-local.mjs"
   },
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",

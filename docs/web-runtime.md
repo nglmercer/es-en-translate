@@ -96,7 +96,7 @@ Chrome on the session Xeon, short sentence `Hello world. How are you?`, beam 1, 
 | 48k q8, no isolation | ~237-260 ms |
 | 48k q8, cross-origin isolated | **~96-135 ms** |
 
-The first load in the local uncompressed test was about 7-10 seconds through the Vite preview server because it includes model download, WASM compilation and session creation. With gzip-only model files served by a plain static server, first load was 5.5-5.6 seconds per direction and warm latency was 83-125 ms. The static access log showed exactly one request for each `.onnx.gz` file even though session creation requests the model more than once. In the earlier uncompressed static-server test, the service worker enabled isolation correctly and warm latency was 88-167 ms before stabilizing near 107 ms. Beam 2 measured 101-119 ms in the browser after warmup. In `benchmark-local.mjs` under Node on the same machine, five short EN→ES sentences averaged 68.8 ms at beam 1 and 68.2 ms at beam 2. Real first-load time depends on network and device; subsequent loads benefit from the browser cache. The warm numbers are interactive single-sentence latency, not server throughput.
+The first load in the local uncompressed test was about 7-10 seconds through the Vite preview server because it includes model download, WASM compilation and session creation. With gzip-only model files served by a plain static server, first load was 5.5-5.6 seconds per direction and warm latency was 83-125 ms. The static access log showed exactly one request for each `.onnx.gz` file even though session creation requests the model more than once. In the earlier uncompressed static-server test, the service worker enabled isolation correctly and warm latency was 88-167 ms before stabilizing near 107 ms. Beam 2 measured 101-119 ms in the browser after warmup. In `scripts/benchmarks/benchmark-local.mjs` under Node on the same machine, five short EN→ES sentences averaged 68.8 ms at beam 1 and 68.2 ms at beam 2. Real first-load time depends on network and device; subsequent loads benefit from the browser cache. The warm numbers are interactive single-sentence latency, not server throughput.
 
 ## Cross-origin isolation
 
@@ -136,8 +136,8 @@ cd web
 npm ci
 npm run build
 npm run preview -- --host 127.0.0.1 --port 4186
-node test-translate-local.mjs
-node benchmark-local.mjs public/models/webtiny48k-en-es q8 2 3
+node tests/browser/test-translate-local.mjs
+node scripts/benchmarks/benchmark-local.mjs public/models/webtiny48k-en-es q8 2 3
 ```
 
 `npm test` exercises the production UI at desktop and mobile widths and checks worker cancellation, stale responses, clipboard, and locale persistence using a simulated worker. For real inference, run the browser smoke scripts against the built site. Pass `SITE_URL` with `?model=v1&local-model` to test a local 48k export rather than the published default.

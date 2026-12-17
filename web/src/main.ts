@@ -1,6 +1,6 @@
 import { createApp } from 'vue'
 import '@fontsource-variable/manrope'
-import './style.css'
+import './styles/base.css'
 import App from './App.vue'
 
 if ('serviceWorker' in navigator) {
