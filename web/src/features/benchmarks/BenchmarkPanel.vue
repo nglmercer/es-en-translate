@@ -54,11 +54,14 @@ const rows = computed(() => {
       url: 'https://huggingface.co/melser/es-en-translate-' + key + '-' + d + '-v3',
     }
   })
-  if (m === 'bleu') {
+  {
     const v67 = data.models.smallv67
+    const score = m === 'cpu' ? v67.cpu_batch64_opus300_sentences_per_second[d]
+      : m === 'gpu' ? v67.cuda_batch256_opus300_sentences_per_second[d]
+      : v67[dataset.value][d][m]
     items.push({
       key: 'smallv67', name: 'Small v67',
-      score: v67[dataset.value][d].bleu,
+      score,
       detail: (v67.parameters_per_direction / 1e6).toFixed(1) + 'M · ' + v67.artifact_size_mb_per_direction + ' MB',
       url: 'https://huggingface.co/melser/es-en-translate-small-' + d + '-v67',
     })
@@ -136,6 +139,6 @@ const notes = computed(() => {
           <span v-for="i in 6" :key="i">{{ limit * (i-1) / 5 }}</span>
         </div>
       </div>
-      <aside><Info :size="16"/><div>{{ notes }} <p>{{ t('sizesNote') }}</p></div></aside>
+      <aside><Info :size="16"/><div>{{ notes }} <p v-if="!speed && dataset === 'wmt24pp959'">{{ t('noteWmtV67') }}</p> <p>{{ t('sizesNote') }}</p></div></aside>
     </section>
 </template>

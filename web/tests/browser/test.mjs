@@ -19,13 +19,19 @@ try {
       for (const metric of ['BLEU','chrF++','CPU','GPU']) {
         await page.getByRole('button',{name:metric,exact:true}).click()
         const speed = ['CPU','GPU'].includes(metric)
-        assert.equal(await page.locator('.bar').count(),metric==='BLEU' ? 5 : speed ? 3 : 4)
+        assert.equal(await page.locator('.bar').count(),speed ? 4 : 5)
         for (const dataset of speed ? ['opus300'] : ['flores1012','wmt24pp959','opus300']) {
           if (!speed) {
             await page.locator('.dataset-menu summary').click()
             await page.locator('.dataset-options label').filter({has: page.locator('input[value="' + dataset + '"]')}).click()
             assert.ok(await page.locator('input[name="benchmark-dataset"][value="' + dataset + '"]').isChecked())
           }
+          const v67 = await page.locator('.smallv67 .score').textContent()
+          if (metric === 'chrF++' && dataset === 'flores1012') {
+            assert.equal(v67, direction === 'en-es' ? '55.73' : '58.12')
+          }
+          if (metric === 'CPU') assert.equal(v67, direction === 'en-es' ? '38.3' : '44.7')
+          if (metric === 'GPU') assert.equal(v67, direction === 'en-es' ? '227.8' : '242.5')
           const scores = (await page.locator('.score').allTextContents()).map(Number)
           assert.ok(scores.every((n,i) => n>0 && (!i || scores[i-1]>=n)))
           assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
