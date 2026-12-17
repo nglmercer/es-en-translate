@@ -21,6 +21,7 @@ function appAssetPath(path: string) {
 }
 
 const modelArtifactPrefixes = {
+  v67: 'web-small-v67',
   v1: 'webtiny48k',
   v2: 'webv2-32k-d3',
   v2fast: 'webv2-32k-d2',
@@ -28,7 +29,7 @@ const modelArtifactPrefixes = {
 } as const
 type ModelVersion = keyof typeof modelArtifactPrefixes
 const requestedModel = new URLSearchParams(window.location.search).get('model') as ModelVersion | null
-const modelVersion: ModelVersion = requestedModel && requestedModel in modelArtifactPrefixes ? requestedModel : 'v1'
+const modelVersion: ModelVersion = requestedModel && requestedModel in modelArtifactPrefixes ? requestedModel : 'v67'
 const modelArtifactPrefix = modelArtifactPrefixes[modelVersion]
 const translatorModels = {
   'en-es': {
@@ -105,7 +106,7 @@ async function translateNow() {
 const rows = computed(() => {
   const d = direction.value
   const m = metric.value
-  const items = models.map(key => {
+  const items: { key: string; name: string; score: number; detail: string; url: string }[] = models.map(key => {
     const model = data.models[key]
     const score = m === 'cpu' ? model.cpu_batch64_opus300_sentences_per_second[d]
       : m === 'gpu' ? model.cuda_batch256_opus300_sentences_per_second[d]
@@ -116,6 +117,15 @@ const rows = computed(() => {
       url: 'https://huggingface.co/melser/es-en-translate-' + key + '-' + d + '-v3',
     }
   })
+  if (m === 'bleu') {
+    const v67 = (data.models as Record<string, any>).smallv67
+    items.push({
+      key: 'smallv67', name: 'Small v67',
+      score: v67[dataset.value][d].bleu,
+      detail: (v67.parameters_per_direction / 1e6).toFixed(1) + 'M · ' + v67.artifact_size_mb_per_direction + ' MB',
+      url: 'https://huggingface.co/melser/es-en-translate-small-' + d + '-v67',
+    })
+  }
   if (m === 'cpu' || m === 'gpu') return items.sort((a,b) => b.score - a.score)
   return [...items, {
     key: 'reference', name: data.reference.name, detail: 'Reference', url: '',

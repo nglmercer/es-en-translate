@@ -74,6 +74,7 @@ p, aside, footer, .label span, .axis { color: var(--muted); font-size: 13px }
   font-variant-numeric: tabular-nums;
 }
 .small .bar { background: #087975 }
+.smallv67 .bar { background: #1a7f4b }
 .tiny .bar { background: #8052bf }
 .reference .bar { color: #344258; background: repeating-linear-gradient(-45deg,#e3e9f2 0 4px,#eef2f8 4px 8px) }
 .axis { display: flex; justify-content: space-between; margin: 6px 0 0 var(--label); font-size: 12px }
