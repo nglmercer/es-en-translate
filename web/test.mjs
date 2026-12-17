@@ -18,7 +18,7 @@ try {
       for (const metric of ['BLEU','chrF++','CPU','GPU']) {
         await page.getByRole('button',{name:metric,exact:true}).click()
         const speed = ['CPU','GPU'].includes(metric)
-        assert.equal(await page.locator('.bar').count(),speed ? 3 : 4)
+        assert.equal(await page.locator('.bar').count(),metric==='BLEU' ? 5 : speed ? 3 : 4)
         for (const dataset of speed ? ['opus300'] : ['flores1012','wmt24pp959','opus300']) {
           if (!speed) await page.selectOption('select',dataset)
           const scores = (await page.locator('.bar').allTextContents()).map(Number)
