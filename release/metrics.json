@@ -1,0 +1,139 @@
+{
+  "name": "es-en-translate-v67-lengthmix100k-socialqe",
+  "evaluation": "WMT24++ 959 max_len256, FLORES1012, OPUS300; BLEU; CTranslate2 int8 beam2; v67 updates ES\u2192EN with scaled lengthmix",
+  "final_bleu": {
+    "tiny": {
+      "wmt959": {
+        "en-es": 34.19,
+        "es-en": 33.53
+      },
+      "flores1012": {
+        "en-es": 23.57,
+        "es-en": 25.21
+      },
+      "opus300": {
+        "en-es": 36.21,
+        "es-en": 38.68
+      }
+    },
+    "small": {
+      "wmt959": {
+        "en-es": 39.73,
+        "es-en": 38.08
+      },
+      "flores1012": {
+        "en-es": 27.47,
+        "es-en": 27.77
+      },
+      "opus300": {
+        "en-es": 40.19,
+        "es-en": 41.72
+      }
+    },
+    "base": {
+      "wmt959": {
+        "en-es": 38.4,
+        "es-en": 38.48
+      },
+      "flores1012": {
+        "en-es": 28.81,
+        "es-en": 31.2
+      },
+      "opus300": {
+        "en-es": 39.61,
+        "es-en": 43.36
+      }
+    }
+  },
+  "teacher_hy_mt3_1_8b_bleu": {
+    "wmt959": {
+      "en-es": 38.72,
+      "es-en": 39.9
+    },
+    "flores1012": {
+      "en-es": 27.91,
+      "es-en": 28.17
+    },
+    "opus300": {
+      "en-es": 34.06,
+      "es-en": 36.12
+    }
+  },
+  "t4_speed_sentences_per_second_batch96": {
+    "tiny-en-es": 106.56,
+    "tiny-es-en": 113.84,
+    "small-en-es": 83.54,
+    "small-es-en": 86.67,
+    "base-en-es": 61.63,
+    "base-es-en": 61.58
+  },
+  "model_selection": {
+    "en-es": "unchanged v66 lengthmix + socialqe teacher distillation; scaled social continuation did not provide a clear improvement",
+    "es-en": "scaled lengthmix100k; tiny/base use raw continuations, small uses a 50% model soup with the original lengthmix checkpoint"
+  },
+  "negative_results": {
+    "small_decoder3_distilled_wmt_en_es": 31.25,
+    "small_decoder3_note": "not competitive with tiny decoder4 lengthmix at 33.66 WMT",
+    "small_reverse_socialqe_wmt": 37.38,
+    "small_reverse_lengthmix_wmt": 37.62,
+    "small_reverse_general_teacher_distill_wmt": 37.31,
+    "small_reverse_scaled_raw_wmt": 37.89,
+    "small_reverse_scaled_raw_note": "raw 1000-step continuation improved WMT but regressed OPUS; soup50 was better overall",
+    "scaled_social_small_forward_wmt": 39.68,
+    "scaled_social_small_forward_note": "not better than v66 39.73 and FLORES slightly lower",
+    "scaled_social_base_forward_wmt": 38.5,
+    "scaled_social_base_forward_note": "only +0.10 WMT with -0.23 FLORES, rejected"
+  },
+  "xeon_cpu_speed_sentences_per_second_batch32_intra4": {
+    "tiny-en-es": 17.76,
+    "tiny-es-en": 18.96,
+    "small-en-es": 14.16,
+    "small-es-en": 15.72,
+    "base-en-es": 7.71,
+    "base-es-en": 7.65
+  },
+  "wmt_domain_bleu": {
+    "tiny": {
+      "en-es": {
+        "literary": 31.23,
+        "news": 35.11,
+        "social": 32.05,
+        "speech": 38.3
+      },
+      "es-en": {
+        "literary": 30.6,
+        "news": 31.61,
+        "social": 30.03,
+        "speech": 40.07
+      }
+    },
+    "small": {
+      "en-es": {
+        "literary": 37.21,
+        "news": 39.3,
+        "social": 37.3,
+        "speech": 44.15
+      },
+      "es-en": {
+        "literary": 36.34,
+        "news": 37.07,
+        "social": 32.59,
+        "speech": 44.92
+      }
+    },
+    "base": {
+      "en-es": {
+        "literary": 36.17,
+        "news": 38.59,
+        "social": 37.32,
+        "speech": 41.43
+      },
+      "es-en": {
+        "literary": 35.53,
+        "news": 38.02,
+        "social": 34.81,
+        "speech": 44.02
+      }
+    }
+  }
+}
