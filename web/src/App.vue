@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { ArrowUpRight, ArrowLeftRight, Languages, Info, CodeXml } from '@lucide/vue'
 import data from '../../artifacts/es-en-translate/benchmarks.json'
+import { useI18n, type Locale } from './i18n'
 
+const { locale, t, setLocale } = useI18n()
 const github = 'https://github.com/nglmercer/es-en-translate'
 const direction = ref<'en-es' | 'es-en'>('en-es')
 const datasets = {
@@ -45,8 +47,11 @@ const inputText = ref('Hello world. How are you?')
 const outputText = ref('')
 const beams = ref(2)
 const translating = ref(false)
-const translatorStatus = ref('Model not loaded yet')
+const translatorStatus = ref(t('statusNotLoaded'))
 const translatorMeta = ref('')
+watch(locale, () => {
+  if (!translating.value && !outputText.value) translatorStatus.value = t('statusNotLoaded')
+})
 let worker: Worker | undefined
 let requestId = 0
 
@@ -59,13 +64,13 @@ function ensureWorker() {
       outputText.value = message.text
       translating.value = false
       translatorMeta.value = `${message.latency.toFixed(0)} ms · ${message.device} · ${message.dtype} · ${modelVersion}`
-      translatorStatus.value = 'Ready'
+      translatorStatus.value = t('statusReady')
     } else if (message.type === 'error') {
       translating.value = false
-      translatorStatus.value = `Error: ${message.error}`
+      translatorStatus.value = t('statusError', { error: message.error })
     } else if (message.type === 'progress') {
       const percent = message.total ? ` ${Math.round((message.loaded / message.total) * 100)}%` : ''
-      translatorStatus.value = `${message.file || 'model'}${percent}`
+      translatorStatus.value = `${message.file || t('statusModel')}${percent}`
     } else if (message.type === 'status') {
       translatorStatus.value = String(message.status).replaceAll('-', ' ')
     }
@@ -89,7 +94,7 @@ async function translateNow() {
   translating.value = true
   outputText.value = ''
   translatorMeta.value = ''
-  translatorStatus.value = 'Loading model…'
+  translatorStatus.value = t('statusLoading')
   const { modelPath, sourcePrefix } = await resolveTranslatorModel()
   ensureWorker().postMessage({
     id: ++requestId,
@@ -128,7 +133,7 @@ const rows = computed(() => {
   }
   if (m === 'cpu' || m === 'gpu') return items.sort((a,b) => b.score - a.score)
   return [...items, {
-    key: 'reference', name: data.reference.name, detail: 'Reference', url: '',
+    key: 'reference', name: data.reference.name, detail: t('reference'), url: '',
     score: data.reference[dataset.value][d][m],
   }].sort((a,b) => b.score - a.score)
 })
@@ -138,11 +143,11 @@ const limit = computed(() => {
 })
 const notes = computed(() => {
   if (speed.value) return (metric.value === 'cpu' ? data.hardware.cpu + ' · batch 64' : data.hardware.gpu + ' · batch 256')
-    + '. OPUS batch throughput. Hy-MT3 used a different runtime and is excluded.'
+    + t('noteSpeed')
   return {
-    flores1012: '1,012 devtest sentences. Training included FLORES dev, a separate split with a similar style.',
-    wmt24pp959: '959 sentences in Mexican Spanish and English. This test set was held out from training.',
-    opus300: '300 test sentences. Similarity to the training data may favor the smaller models.',
+    flores1012: t('noteFlores'),
+    wmt24pp959: t('noteWmt'),
+    opus300: t('noteOpus'),
   }[dataset.value]
 })
 </script>
@@ -151,60 +156,65 @@ const notes = computed(() => {
   <header>
     <nav>
       <span class="brand"><Languages :size="23"/> ES–EN Translate</span>
+      <select :value="locale" :aria-label="t('languageAria')"
+        @change="setLocale(($event.target as HTMLSelectElement).value as Locale)">
+        <option value="en">EN</option>
+        <option value="es">ES</option>
+      </select>
       <a :href="github"><CodeXml :size="18"/> GitHub <ArrowUpRight :size="15"/></a>
     </nav>
   </header>
   <main>
     <div class="intro">
       <div>
-        <small>TRANSLATION BENCHMARKS / {{ data.version.toUpperCase() }}</small>
-        <h1>Model comparison</h1>
+        <small>{{ t('benchmarksKicker') }} / {{ data.version.toUpperCase() }}</small>
+        <h1>{{ t('title') }}</h1>
       </div>
-      <button class="direction" aria-label="Reverse translation direction"
+      <button class="direction" :aria-label="t('reverseDirection')"
         @click="direction = direction === 'en-es' ? 'es-en' : 'en-es'">
-        {{ direction === 'en-es' ? 'English' : 'Spanish' }}
+        {{ direction === 'en-es' ? t('english') : t('spanish') }}
         <ArrowLeftRight :size="17"/>
-        {{ direction === 'en-es' ? 'Spanish' : 'English' }}
+        {{ direction === 'en-es' ? t('spanish') : t('english') }}
       </button>
     </div>
-    <section class="translator" aria-label="Local translation demo">
+    <section class="translator" :aria-label="t('demoAria')">
       <div class="translator-head">
         <div>
-          <small>IN-BROWSER TRANSLATION</small>
-          <h2>Local demo</h2>
+          <small>{{ t('demoKicker') }}</small>
+          <h2>{{ t('demoTitle') }}</h2>
         </div>
-        <div class="beam-picker" aria-label="Beam size">
-          <button :aria-pressed="beams === 1" @click="beams = 1">Fast</button>
-          <button :aria-pressed="beams === 2" @click="beams = 2">Quality</button>
+        <div class="beam-picker" :aria-label="t('beamAria')">
+          <button :aria-pressed="beams === 1" @click="beams = 1">{{ t('fast') }}</button>
+          <button :aria-pressed="beams === 2" @click="beams = 2">{{ t('quality') }}</button>
         </div>
       </div>
-      <textarea v-model="inputText" rows="4" aria-label="Text to translate"
-        placeholder="Write text to translate"></textarea>
+      <textarea v-model="inputText" rows="4" :aria-label="t('inputAria')"
+        :placeholder="t('inputPlaceholder')"></textarea>
       <div class="translate-actions">
         <button class="primary" :disabled="translating || !inputText.trim()" @click="translateNow">
-          {{ translating ? 'Translating…' : 'Translate locally' }}
+          {{ translating ? t('translating') : t('translate') }}
         </button>
         <span>{{ translatorStatus }}</span>
       </div>
-      <output class="translation-output" aria-live="polite">{{ outputText || 'Translation will appear here.' }}</output>
+      <output class="translation-output" aria-live="polite">{{ outputText || t('outputPlaceholder') }}</output>
       <p class="latency">{{ translatorMeta }}</p>
     </section>
-    <section aria-label="Translation benchmarks">
+    <section :aria-label="t('benchmarksAria')">
       <div class="controls">
         <div class="switch">
           <button v-for="(label, key) in metrics" :key="key" :aria-pressed="metric === key"
             @click="metric = key">{{ label }}</button>
         </div>
-        <select v-if="!speed" v-model="dataset" aria-label="Dataset">
+        <select v-if="!speed" v-model="dataset" :aria-label="t('datasetAria')">
           <option v-for="(label, key) in datasets" :key="key" :value="key">{{ label }}</option>
         </select>
         <b v-else>OPUS</b>
       </div>
-      <p class="unit">{{ speed ? 'Sentences per second' : metrics[metric] + ' score' }} · Higher is better ↑</p>
+      <p class="unit">{{ speed ? t('sentencesPerSecond') : metrics[metric] + ' ' + t('score') }} · {{ t('higherBetter') }}</p>
       <div class="chart" aria-live="polite">
         <div v-for="row in rows" :key="row.key" class="row" :class="row.key">
           <div class="label">
-            <a v-if="row.url" :href="row.url" :title="'Open ' + row.name + ' on Hugging Face'">
+            <a v-if="row.url" :href="row.url" :title="t('openOnHf', { name: row.name })">
               {{ row.name }} <ArrowUpRight :size="15"/>
             </a>
             <strong v-else>{{ row.name }}</strong>
@@ -223,9 +233,9 @@ const notes = computed(() => {
       <aside><Info :size="16"/>{{ notes }}</aside>
     </section>
     <footer>
-      <span>Choose a model name to open its weights on Hugging Face.</span>
-      <a :href="github + '/blob/main/artifacts/es-en-translate/benchmarks.json'">Source data <ArrowUpRight :size="14"/></a>
+      <span>{{ t('footerChoose') }}</span>
+      <a :href="github + '/blob/main/artifacts/es-en-translate/benchmarks.json'">{{ t('sourceData') }} <ArrowUpRight :size="14"/></a>
     </footer>
-    <p>Sizes show parameters and INT8 storage per direction. Models tested with CTranslate2 INT8, beam size 2.</p>
+    <p>{{ t('sizesNote') }}</p>
   </main>
 </template>
