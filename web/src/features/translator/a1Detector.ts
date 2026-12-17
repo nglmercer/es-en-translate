@@ -25,12 +25,15 @@ export function decodeA1(buffer: ArrayBuffer): Float32Array {
 
 function load(base: string): Promise<Float32Array> {
   if (!weights) {
-    const pending = fetch(`${base}a1.bin`)
+    const controller = new AbortController()
+    const deadline = setTimeout(() => controller.abort(), 3000)
+    const pending = fetch(`${base}a1.bin`, { signal: controller.signal })
       .then((r) => {
         if (!r.ok) throw new Error(`a1.bin ${r.status}`)
         return r.arrayBuffer()
       })
       .then(decodeA1)
+      .finally(() => clearTimeout(deadline))
     weights = pending
     // A rejected load must not be cached: clear it so later detections retry.
     pending.catch(() => {
@@ -138,7 +141,7 @@ export function detectWith(z: Float32Array, text: string): A1Result {
   return { pred, prob: p }
 }
 
-/** Cached weights + detection. Never throws: callers treat failure as no hint. */
+/** Detects language with cached weights; load failures reject for callers to handle. */
 export async function detectA1(text: string, base = import.meta.env.BASE_URL): Promise<A1Result> {
   return detectWith(await load(base), text)
 }

@@ -116,16 +116,16 @@ async function checkThenTranslate() {
   if (!input || input.length > maxLength || translating.value) return
   const ticket = ++detectionTicket
   let hint: Locale | undefined
+  let deadline: ReturnType<typeof setTimeout> | undefined
   try {
-    const { detectA1 } = await import('./a1Detector')
-    // The hint is optional: a slow or unavailable detector must never block
-    // translation, so detection races a deadline and loses silently.
+    // Bound the optional hint, including the lazy module load.
     const detection = await Promise.race([
-      detectA1(input),
-      new Promise<undefined>((resolve) => { setTimeout(() => resolve(undefined), 1000) }),
+      import('./a1Detector').then(({ detectA1 }) => detectA1(input)),
+      new Promise<undefined>((resolve) => { deadline = setTimeout(() => resolve(undefined), 1000) }),
     ])
     if (detection && (detection.pred === 'en' || detection.pred === 'es')) hint = detection.pred
   } catch { /* Translation remains available. */ }
+  finally { clearTimeout(deadline) }
   if (ticket !== detectionTicket) return
   if (hint && hint !== sourceLocale.value) {
     detectedSource.value = hint

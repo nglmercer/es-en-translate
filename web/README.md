@@ -10,7 +10,7 @@ Run `npm ci`, then `npm run dev`. Build and verify with `npm run build && npm te
 - `src/styles/` contains shared styles.
 - `tests/browser/` contains browser acceptance tests and optional real-model smokes.
 - `scripts/benchmarks/` contains opt-in quality and speed measurement scripts.
-- `public/` holds static runtime assets; don't commit model weights.
+- `public/` holds static runtime assets; don't commit full translation model weights (the small detector weights are intentional).
 
 See [browser runtime notes](../docs/web-runtime.md) for model variants and local inference.
 
@@ -24,4 +24,4 @@ The landing uses original markup and a small scroll timeline generated using [Ci
 
 To regenerate: install NumPy into a Python virtual environment, check out the above revision into a separate directory, then run `python scripts/motion/build-timeline.py /path/to/cinetic` from `web/`.
 
-Language checks use `franc-min` locally, loaded on the first Translate action. The check can abstain or suggest a direction, but never changes it without the user. The statistical detector does not send text anywhere and is separate from the Small v67 translation worker.
+Language checks use small local A1 weights loaded on the first Translate action. The optional hint waits only briefly before translation proceeds, can abstain, and never changes direction without user confirmation. Detection does not send input anywhere and is separate from the Small v67 translation worker.

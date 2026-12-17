@@ -235,7 +235,7 @@ try {
   await context.close()
   // Regression: a slow or unavailable detector must never block translation.
   // a1.bin stays pending forever; translation must still start after the deadline.
-  const stalled = await browser.newContext()
+  const stalled = await browser.newContext({ serviceWorkers: 'block' })
   const sp = await stalled.newPage()
   await sp.addInitScript(() => {
     window.translationRequests = []
@@ -247,11 +247,15 @@ try {
       terminate() {}
     }
   })
-  await sp.route('**/a1.bin', () => {})
+  let detectorRequested = false
+  await sp.route('**/a1.bin', () => {
+    detectorRequested = true
+  })
   await sp.goto(server.resolvedUrls.local[0] + '?lang=en&model=constructor')
   await sp.locator('#source-text').fill('The weather report predicts snow across the northern mountains tomorrow.')
   await sp.getByRole('button',{name:'Translate locally',exact:true}).click()
   await sp.waitForFunction(() => window.translationRequests.length === 1, null, {timeout: 8000})
+  assert.ok(detectorRequested, 'test must hold the detector request open')
   await stalled.close()
   console.log('pending detector regression passed')
   console.log('worker lifecycle, cancellation, clipboard, persisted locale passed')

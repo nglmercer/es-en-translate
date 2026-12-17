@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { decodeA1, detectWith } from '../../src/features/translator/a1Detector.ts'
 
-const z = decodeA1(readFileSync(new URL('../../public/a1.bin', import.meta.url)).buffer)
+const buf = readFileSync(new URL('../../public/a1.bin', import.meta.url))
+const z = decodeA1(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength))
 
 // Hand-checkable detection expectations: language class only, frozen in the
 // LID pilot suite. Mixed input must never report a single source language.
