@@ -30,6 +30,10 @@ function post(message: Record<string, unknown>) {
 }
 
 async function createTranslator(modelPath: string, preferWebGPU: boolean): Promise<TranslatorInstance> {
+  // Hub ids (owner/repo) must load from the remote host: with local models
+  // allowed, the library first probes /models/<owner>/<repo> and a dev-server
+  // SPA fallback can answer that probe with HTML instead of a 404.
+  env.allowLocalModels = !/^[\w.-]+\/[\w.-]+$/.test(modelPath)
   const wantsWebGPU = preferWebGPU && typeof navigator !== 'undefined' && 'gpu' in navigator
   const attempts = wantsWebGPU
     ? [

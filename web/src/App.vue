@@ -77,7 +77,7 @@ async function resolveTranslatorModel() {
   const spec = translatorModels[direction.value]
   try {
     const response = await fetch(`${spec.local}/config.json`, { method: 'HEAD' })
-    if (response.ok) return { modelPath: spec.local, sourcePrefix: '' }
+    if (response.ok && response.headers.get('content-type')?.includes('json')) return { modelPath: spec.local, sourcePrefix: '' }
   } catch {
     // Use the published model when no development copy is present.
   }
