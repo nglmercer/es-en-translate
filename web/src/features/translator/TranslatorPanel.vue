@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { sourceLanguageHint } from './sourceLanguage'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { ArrowLeftRight, ArrowDown, ArrowUpRight, ChevronDown, Copy, LockKeyhole } from '@lucide/vue'
 import { useI18n, type Locale } from '../../locales/i18n'
@@ -54,6 +55,8 @@ const targetLocale = computed(() => direction.value === 'en-es' ? 'es' : 'en')
 const showingSample = computed(() => !inputText.value && status.value === 'idle')
 const sampleTranslation = computed(() => samples[direction.value === 'en-es' ? 'es-en' : 'en-es'])
 const languageName = (code: Locale) => t(code === 'en' ? 'english' : 'spanish')
+const detectedSource = computed(() => sourceLanguageHint(inputText.value))
+const wrongDirection = computed(() => Boolean(detectedSource.value && detectedSource.value !== sourceLocale.value))
 const nextDirection = computed(() => t('swapTo', {from: languageName(targetLocale.value), to: languageName(sourceLocale.value)}))
 let worker: Worker | undefined
 let requestId = 0
@@ -92,6 +95,12 @@ function closeModes(event: KeyboardEvent) {
   event.preventDefault()
   modeDisclosure.value.open = false
   modeDisclosure.value.querySelector('summary')?.focus()
+}
+function useDetectedDirection() {
+  const detected = detectedSource.value
+  if (!detected) return
+  direction.value = detected === 'en' ? 'en-es' : 'es-en'
+  sourceInput.value?.focus({ preventScroll: true })
 }
 function reverseDirection() {
   const result = outputText.value
@@ -204,6 +213,10 @@ async function translateNow() {
           <div class="pane-foot">
             <button class="subtle" type="button" :disabled="!inputText" @click="clearSource">{{ t('clear') }}</button>
             <span id="source-count" :class="{ 'at-limit': inputText.length === maxLength }">{{ inputText.length }} / {{ maxLength }}</span>
+          </div>
+          <div v-if="wrongDirection" class="source-warning">
+            <span>{{ t('directionHint', { language: languageName(detectedSource!) }) }}</span>
+            <button class="subtle" type="button" @click="useDetectedDirection">{{ nextDirection }}</button>
           </div>
           <div class="translate-actions">
             <div class="execution">

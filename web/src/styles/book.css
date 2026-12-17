@@ -237,3 +237,24 @@ textarea::placeholder { opacity: 1; }
 @media(max-width:680px) {
   .dataset-menu { flex: 1 0 100%; }
 }
+.source-warning { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 10px; padding: 3px 0 3px 9px; margin-block: 4px; border-inline-start: 2px solid var(--accent); color: var(--muted); font-size: 12px; }
+.source-warning button { min-height: 36px; }
+
+/* Expanding the mode options must not resize the toolbar's first column. */
+.book-notes {
+  display: grid;
+  grid-template-columns: 198px minmax(0, 1fr) max-content;
+  align-items: start;
+  gap: 7px 16px;
+}
+.book-notes .translation-options { min-width: 0; }
+.book-notes .mode-picker { width: 100%; }
+.book-notes .model-note { min-width: 0; }
+.book-notes > a { margin-left: 0; padding-block: 4px; }
+.pane .translate-actions { padding-top: 0; }
+.pane .translate-actions .execution { min-height: 44px; }
+@media (max-width: 680px) {
+  .book-notes { grid-template-columns: minmax(0,1fr) max-content; }
+  .book-notes .model-note { grid-column: 1 / -1; grid-row: 2; padding: 0; }
+  .book-notes > a { grid-column: 2; grid-row: 1; white-space: normal; max-width: 22vw; }
+}
