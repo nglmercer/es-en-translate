@@ -122,14 +122,21 @@ const rows = computed(() => {
       url: 'https://huggingface.co/melser/es-en-translate-' + key + '-' + d + '-v3',
     }
   })
-  if (m === 'bleu') {
+  {
     const v67 = (data.models as Record<string, any>).smallv67
-    items.push({
-      key: 'smallv67', name: 'Small v67',
-      score: v67[dataset.value][d].bleu,
-      detail: (v67.parameters_per_direction / 1e6).toFixed(1) + 'M · ' + v67.artifact_size_mb_per_direction + ' MB',
-      url: 'https://huggingface.co/melser/es-en-translate-small-' + d + '-v67',
-    })
+    let score: number | undefined
+    if (m === 'bleu') score = v67[dataset.value][d].bleu
+    else if (m === 'chrf++') score = v67[dataset.value][d]['chrf++']
+    else if (m === 'cpu') score = v67.cpu_batch64_opus300_sentences_per_second?.[d]
+    else if (m === 'gpu') score = v67.cuda_batch256_opus300_sentences_per_second?.[d]
+    if (typeof score === 'number' && Number.isFinite(score)) {
+      items.push({
+        key: 'smallv67', name: 'Small v67',
+        score,
+        detail: (v67.parameters_per_direction / 1e6).toFixed(1) + 'M · ' + v67.artifact_size_mb_per_direction + ' MB',
+        url: 'https://huggingface.co/melser/es-en-translate-small-' + d + '-v67',
+      })
+    }
   }
   if (m === 'cpu' || m === 'gpu') return items.sort((a,b) => b.score - a.score)
   return [...items, {
