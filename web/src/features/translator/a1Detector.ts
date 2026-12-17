@@ -24,12 +24,19 @@ export function decodeA1(buffer: ArrayBuffer): Float32Array {
 }
 
 function load(base: string): Promise<Float32Array> {
-  weights ??= fetch(`${base}a1.bin`)
-    .then((r) => {
-      if (!r.ok) throw new Error(`a1.bin ${r.status}`)
-      return r.arrayBuffer()
+  if (!weights) {
+    const pending = fetch(`${base}a1.bin`)
+      .then((r) => {
+        if (!r.ok) throw new Error(`a1.bin ${r.status}`)
+        return r.arrayBuffer()
+      })
+      .then(decodeA1)
+    weights = pending
+    // A rejected load must not be cached: clear it so later detections retry.
+    pending.catch(() => {
+      if (weights === pending) weights = undefined
     })
-    .then(decodeA1)
+  }
   return weights
 }
 

@@ -233,6 +233,27 @@ try {
   await app.waitForFunction(() => window.translationRequests.length === 1)
   assert.ok((await app.evaluate(() => window.translationRequests[0].modelPath)).endsWith('en-es'))
   await context.close()
+  // Regression: a slow or unavailable detector must never block translation.
+  // a1.bin stays pending forever; translation must still start after the deadline.
+  const stalled = await browser.newContext()
+  const sp = await stalled.newPage()
+  await sp.addInitScript(() => {
+    window.translationRequests = []
+    window.Worker = class {
+      postMessage(request) {
+        window.translationRequests.push(request)
+        setTimeout(() => this.onmessage({ data: {type:'result',id:request.id,text:'x',latency:1,device:'wasm',dtype:'q8'} }), 50)
+      }
+      terminate() {}
+    }
+  })
+  await sp.route('**/a1.bin', () => {})
+  await sp.goto(server.resolvedUrls.local[0] + '?lang=en&model=constructor')
+  await sp.locator('#source-text').fill('The weather report predicts snow across the northern mountains tomorrow.')
+  await sp.getByRole('button',{name:'Translate locally',exact:true}).click()
+  await sp.waitForFunction(() => window.translationRequests.length === 1, null, {timeout: 8000})
+  await stalled.close()
+  console.log('pending detector regression passed')
   console.log('worker lifecycle, cancellation, clipboard, persisted locale passed')
 } finally {
   await browser?.close()

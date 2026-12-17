@@ -83,7 +83,12 @@ function invalidate() {
 
 watch([inputText, direction, beams], invalidate, { flush: 'sync' })
 watch(locale, () => { copyStatus.value = '' })
-onBeforeUnmount(() => { controller?.abort(); worker?.terminate() })
+onBeforeUnmount(() => {
+  detectionTicket++
+  requestId++
+  controller?.abort()
+  worker?.terminate()
+})
 
 function tryExample() {
   inputText.value = samples[direction.value]
@@ -113,8 +118,13 @@ async function checkThenTranslate() {
   let hint: Locale | undefined
   try {
     const { detectA1 } = await import('./a1Detector')
-    const detection = await detectA1(input)
-    if (detection.pred === 'en' || detection.pred === 'es') hint = detection.pred
+    // The hint is optional: a slow or unavailable detector must never block
+    // translation, so detection races a deadline and loses silently.
+    const detection = await Promise.race([
+      detectA1(input),
+      new Promise<undefined>((resolve) => { setTimeout(() => resolve(undefined), 1000) }),
+    ])
+    if (detection && (detection.pred === 'en' || detection.pred === 'es')) hint = detection.pred
   } catch { /* Translation remains available. */ }
   if (ticket !== detectionTicket) return
   if (hint && hint !== sourceLocale.value) {

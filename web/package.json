@@ -6,7 +6,7 @@
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "node tests/unit/source-language.test.mjs && node tests/unit/a1-detector.test.mjs && node tests/browser/test.mjs",
+    "test": "node tests/unit/source-language.test.mjs && node tests/unit/a1-detector.test.mjs && node tests/unit/a1-load.test.mjs && node tests/browser/test.mjs",
     "bench:local": "node scripts/benchmarks/benchmark-local.mjs"
   },
   "dependencies": {
