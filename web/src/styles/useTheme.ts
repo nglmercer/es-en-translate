@@ -12,7 +12,7 @@ export function useTheme() {
   function apply(value: Theme) {
     theme.value = value
     document.documentElement.dataset.theme = value
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', value === 'dark' ? '#121a1b' : '#f3f5f6')
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', value === 'dark' ? '#201d19' : '#f6f0e3')
   }
   function systemChanged(event: MediaQueryListEvent) {
     if (!saved) apply(event.matches ? 'dark' : 'light')

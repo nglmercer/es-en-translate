@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { ArrowRight, LockKeyhole } from '@lucide/vue'
+import { ArrowRight } from '@lucide/vue'
 import { useI18n } from '../../locales/i18n'
 import timeline from './timeline.json'
 
@@ -61,7 +61,7 @@ onBeforeUnmount(() => {
         <div class="lane-meta"><span>01</span><span>{{ t('motionSource') }}</span></div>
         <blockquote :lang="locale === 'en' ? 'en' : 'es'">{{ t('motionInput') }}</blockquote>
       </div>
-      <div class="motion-transfer" aria-hidden="true"><span></span><LockKeyhole :size="17"/><ArrowRight :size="17"/></div>
+      <div class="motion-transfer" aria-hidden="true"><span></span><ArrowRight :size="17"/></div>
       <div class="motion-lane target-lane">
         <div class="lane-meta"><span>02</span><span>{{ t('motionTarget') }}</span></div>
         <blockquote :lang="locale === 'en' ? 'es' : 'en'">{{ t('motionOutput') }}</blockquote>

@@ -14,6 +14,10 @@ Run `npm ci`, then `npm run dev`. Build and verify with `npm run build && npm te
 
 See [browser runtime notes](../docs/web-runtime.md) for model variants and local inference.
 
+## Margen
+
+The page borrows the layout of a bilingual book: a parallel-text opening, a margin note, an editable spread, and a model index. The sample is illustrative, and the top navigation and skip link go straight to the live editor without downloading model files. Both themes keep the same reading order. Reduced-motion users see the full example without animated proof marks.
+
 ## Scroll animation
 
 The landing uses original markup and a small scroll timeline generated using [Cinetic Studio](https://github.com/Leonxlnx/cinetic), MIT, revision `ba59853731b5c1a8053fcdc979120f62921ce040`. Its `motion.sweep` sets the timing of the source, transfer and result phases. The site only ships the generated keyframes; the Cinetic code, media and Python are not browser dependencies.

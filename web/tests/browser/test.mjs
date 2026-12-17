@@ -39,7 +39,7 @@ try {
   const esPage = await browser.newPage()
   await esPage.goto((process.env.SITE_URL || server.resolvedUrls.local[0]) + '?lang=es')
   await esPage.waitForSelector('h1')
-  assert.equal(await esPage.locator('h1').textContent(), 'Dos idiomas. Un navegador.')
+  assert.equal(await esPage.locator('h1').textContent(), 'Traduce entre español e inglés.')
   assert.ok(await esPage.getByRole('button', { name: 'Traducir localmente' }).isVisible())
   assert.equal(await esPage.evaluate(() => document.documentElement.lang), 'es')
   if (process.env.SCREENSHOT_DIR) await esPage.screenshot({path:process.env.SCREENSHOT_DIR+'/es.png',fullPage:true})
@@ -77,8 +77,28 @@ try {
   await motion.getByRole('link',{name:'Try the playground'}).click()
   assert.equal(new URL(motion.url()).hash,'#translator')
   assert.ok(await motion.locator('#translator textarea').isVisible())
+  await motion.waitForFunction(() => document.activeElement?.id === 'source-text')
   await motion.close()
   console.log('theme persistence, scroll motion, reduced motion and playground link passed')
+
+  // A narrow, reduced-motion layout still takes keyboard users directly to the editor.
+  const narrow = await browser.newPage({viewport:{width:360,height:740},reducedMotion:'reduce'})
+  const narrowRequests = []
+  narrow.on('request', request => narrowRequests.push(request.url()))
+  await narrow.goto(server.resolvedUrls.local[0] + '?lang=en')
+  await narrow.waitForSelector('#home')
+  await narrow.keyboard.press('Tab')
+  assert.equal(await narrow.evaluate(() => document.activeElement?.textContent), 'Skip to translator')
+  await narrow.keyboard.press('Enter')
+  await narrow.waitForFunction(() => document.activeElement?.id === 'source-text')
+  await narrow.keyboard.type('What if it works?')
+  assert.equal(await narrow.locator('#source-text').inputValue(), 'What if it works?')
+  assert.equal(new URL(narrow.url()).hash, '#translator')
+  assert.ok(await narrow.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
+  assert.equal(await narrow.locator('.target-lane blockquote').evaluate(el => getComputedStyle(el, '::after').transform), 'none')
+  assert.ok(!narrowRequests.some(url => /huggingface\.co|translator\.worker|\.wasm(?:$|\?)/.test(url)))
+  await narrow.close()
+  console.log('narrow keyboard flow and deferred model download passed')
 
   // Test worker handling independently of network, model size and inference speed.
   const context = await browser.newContext({permissions:['clipboard-read','clipboard-write']})
