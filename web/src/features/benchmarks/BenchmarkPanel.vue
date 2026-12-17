@@ -68,7 +68,7 @@ const notes = computed(() => {
 <template>
     <section id="benchmarks" class="benchmarks" :aria-label="t('benchmarksAria')">
       <div class="section-head">
-        <div><p class="eyebrow">{{ t('benchmarksKicker') }}</p><h2>{{ t('title') }}</h2></div>
+        <div><p class="eyebrow">03 / {{ t('benchmarksKicker') }}</p><h2>{{ t('title') }}</h2></div>
         <button class="bench-direction" type="button" :aria-label="t('benchmarkDirection')" @click="reverseBenchmarkDirection">
           {{ languageName(benchmarkDirection === 'en-es' ? 'en' : 'es') }} <ArrowLeftRight :size="16"/> {{ languageName(benchmarkDirection === 'en-es' ? 'es' : 'en') }}
         </button>

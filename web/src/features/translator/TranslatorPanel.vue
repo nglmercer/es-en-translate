@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { ArrowLeftRight, ArrowDown, LockKeyhole, Copy } from '@lucide/vue'
+import { ArrowLeftRight, ArrowDown, Copy } from '@lucide/vue'
 import { useI18n, type Locale } from '../../locales/i18n'
 
 const { locale, t } = useI18n()
@@ -157,9 +157,8 @@ async function translateNow() {
 <template>
     <section id="translator" class="translator" :aria-label="t('demoAria')">
       <div class="hero">
-        <p class="eyebrow"><LockKeyhole :size="14"/> {{ t('privacyLabel') }}</p>
-        <h1>{{ t('heroTitle') }}</h1>
-        <p class="lede">{{ t('heroDetail') }}</p>
+        <p class="eyebrow">02 / {{ t('demoKicker') }}</p>
+        <h2>{{ t('playgroundTitle') }}</h2>
       </div>
       <div class="workspace">
         <div class="editor">

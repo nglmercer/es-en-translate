@@ -3,6 +3,7 @@
 Run `npm ci`, then `npm run dev`. Build and verify with `npm run build && npm test` (install Playwright Chromium if needed).
 
 - `src/App.vue` wires together the page and shared navigation.
+- `src/features/landing/` owns the opening and the scroll example.
 - `src/features/translator/` owns the playground and lazy model worker.
 - `src/features/benchmarks/` reads the versioned benchmark artifact in the repository.
 - `src/locales/` contains the English and Spanish UI copy.
@@ -12,3 +13,9 @@ Run `npm ci`, then `npm run dev`. Build and verify with `npm run build && npm te
 - `public/` holds static runtime assets; don't commit model weights.
 
 See [browser runtime notes](../docs/web-runtime.md) for model variants and local inference.
+
+## Scroll animation
+
+The landing uses original markup and a small scroll timeline generated using [Cinetic Studio](https://github.com/Leonxlnx/cinetic), MIT, revision `ba59853731b5c1a8053fcdc979120f62921ce040`. Its `motion.sweep` sets the timing of the source, transfer and result phases. The site only ships the generated keyframes; the Cinetic code, media and Python are not browser dependencies.
+
+To regenerate: install NumPy into a Python virtual environment, check out the above revision into a separate directory, then run `python scripts/motion/build-timeline.py /path/to/cinetic` from `web/`.

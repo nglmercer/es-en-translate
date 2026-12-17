@@ -39,12 +39,46 @@ try {
   const esPage = await browser.newPage()
   await esPage.goto((process.env.SITE_URL || server.resolvedUrls.local[0]) + '?lang=es')
   await esPage.waitForSelector('h1')
-  assert.equal(await esPage.locator('h1').textContent(), 'Traduce entre español e inglés.')
+  assert.equal(await esPage.locator('h1').textContent(), 'Dos idiomas. Un navegador.')
   assert.ok(await esPage.getByRole('button', { name: 'Traducir localmente' }).isVisible())
   assert.equal(await esPage.evaluate(() => document.documentElement.lang), 'es')
   if (process.env.SCREENSHOT_DIR) await esPage.screenshot({path:process.env.SCREENSHOT_DIR+'/es.png',fullPage:true})
   await esPage.close()
   console.log('es passed')
+
+  const motion = await browser.newPage({viewport:{width:1280,height:800},colorScheme:'dark'})
+  const landingRequests = []
+  motion.on('request', request => landingRequests.push(request.url()))
+  await motion.goto(server.resolvedUrls.local[0] + '?lang=en')
+  assert.equal(await motion.locator('html').getAttribute('data-theme'),'dark')
+  await motion.getByRole('button',{name:'Use light mode'}).click()
+  await motion.reload()
+  assert.equal(await motion.locator('html').getAttribute('data-theme'),'light')
+  await motion.evaluate(() => {
+    const y = document.querySelector('#motion').getBoundingClientRect().top
+    window.scrollTo(0, y - innerHeight * .70)
+  })
+  await motion.waitForFunction(() => {
+    const phase = Number(document.querySelector('.motion-stage').style.getPropertyValue('--result-phase'))
+    return phase < 1
+  })
+  await motion.evaluate(() => document.querySelector('#motion').scrollIntoView())
+  await motion.waitForFunction(() => document.querySelector('.motion-stage').style.getPropertyValue('--result-phase') === '1')
+  await motion.getByRole('button',{name:'Use dark mode'}).click()
+  await motion.evaluate(() => document.fonts.ready)
+  await motion.evaluate(() => document.querySelector('#motion').scrollIntoView())
+  await motion.waitForFunction(() => document.querySelector('.motion-stage').style.getPropertyValue('--result-phase') === '1')
+  assert.ok(!landingRequests.some(url => /huggingface\.co|translator\.worker|\.wasm(?:$|\?)/.test(url)))
+  if (process.env.SCREENSHOT_DIR) await motion.screenshot({path:process.env.SCREENSHOT_DIR+'/dark.png',fullPage:true})
+  await motion.emulateMedia({reducedMotion:'reduce'})
+  await motion.evaluate(() => window.scrollTo(0, 200))
+  assert.equal(await motion.locator('.target-lane blockquote').evaluate(el => getComputedStyle(el).clipPath),'none')
+  await motion.evaluate(() => window.scrollTo(0, 0))
+  await motion.getByRole('link',{name:'Try the playground'}).click()
+  assert.equal(new URL(motion.url()).hash,'#translator')
+  assert.ok(await motion.locator('#translator textarea').isVisible())
+  await motion.close()
+  console.log('theme persistence, scroll motion, reduced motion and playground link passed')
 
   // Test worker handling independently of network, model size and inference speed.
   const context = await browser.newContext({permissions:['clipboard-read','clipboard-write']})
