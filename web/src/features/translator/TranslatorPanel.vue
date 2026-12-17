@@ -111,7 +111,11 @@ async function checkThenTranslate() {
   if (!input || input.length > maxLength || translating.value) return
   const ticket = ++detectionTicket
   let hint: Locale | undefined
-  try { hint = (await import('./sourceLanguage')).sourceLanguageHint(input) } catch { /* Translation remains available. */ }
+  try {
+    const { detectA1 } = await import('./a1Detector')
+    const detection = await detectA1(input)
+    if (detection.pred === 'en' || detection.pred === 'es') hint = detection.pred
+  } catch { /* Translation remains available. */ }
   if (ticket !== detectionTicket) return
   if (hint && hint !== sourceLocale.value) {
     detectedSource.value = hint
